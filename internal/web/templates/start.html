@@ -1,0 +1,45 @@
+{{define "index"}}{{template "head" .}}
+<div class="top"><div><h1>Selecionar perfil</h1><p class="sub">Cada perfil é independente: dados, vagas, candidaturas e cofre próprios.</p></div>
+<a class="btn primary" href="/new">+ Criar perfil</a></div>
+<div class="grid">
+{{range .Profiles}}
+<a class="card profile-card" href="/p/{{.ID}}">
+  <div class="row between"><b>{{.DisplayName}}</b>{{if .PinProtected}}<span class="pill">🔒 PIN</span>{{end}}</div>
+  <div class="muted small">{{if .Headline}}{{.Headline}}{{else}}Perfil em criação{{end}}</div>
+  <div class="muted small" style="margin-top:.5rem">Última atividade {{ago .LastActive}}</div>
+  {{if not .Active}}<span class="tag warn" style="margin-top:.4rem;display:inline-block">Onboarding por concluir</span>{{end}}
+</a>
+{{end}}
+</div>
+{{template "foot" .}}{{end}}
+
+{{define "new"}}{{template "head" .}}
+<h1>{{if .First}}Criar o seu primeiro perfil{{else}}Criar perfil{{end}}</h1>
+<p class="sub">O nome serve só para identificar o perfil nesta máquina. Os contactos e dados pessoais vêm a seguir e ficam encriptados.</p>
+<form method="post" action="/new" class="card" style="max-width:520px">
+  <label>Nome do perfil</label>
+  <input type="text" name="name" placeholder="ex.: Josemar" required autofocus>
+  <div style="margin-top:1rem"><button class="primary">Criar e continuar →</button></div>
+</form>
+{{template "foot" .}}{{end}}
+
+{{define "unlock"}}{{template "head" .}}
+<h1>🔒 {{.Meta.DisplayName}}</h1>
+<p class="sub">Este perfil tem o cofre protegido por PIN.</p>
+<form method="post" action="/p/{{.PID}}/unlock" class="card" style="max-width:380px">
+  <label>PIN</label><input type="password" name="pin" autofocus required>
+  <div style="margin-top:1rem"><button class="primary">Desbloquear</button> <a class="btn" href="/">Voltar</a></div>
+</form>
+{{template "foot" .}}{{end}}
+
+{{define "task"}}{{template "head" .}}
+<div data-task="{{.T.ID}}">
+<h1>{{.T.Title}}</h1>
+<p class="row"><span id="taskstatus"><span class="spinner"></span> A trabalhar… pode sair desta página: a tarefa continua em segundo plano.</span></p>
+<div class="log" id="tasklog">A iniciar…</div>
+<div class="row" style="margin-top:1rem">
+  <a class="btn" id="taskback" style="display:none" href="javascript:history.back()">← Voltar</a>
+  <form method="post" action="/t/{{.T.ID}}/cancel" class="inline"><button class="sm danger">Cancelar</button></form>
+</div>
+</div>
+{{template "foot" .}}{{end}}

@@ -1,0 +1,97 @@
+{{define "profile"}}{{template "head" .}}
+<div class="top"><div><h1>Perfil mestre</h1><p class="sub">A única fonte de verdade. Tudo o que for gerado (CVs, cartas, propostas) só pode usar estes fatos. Em inglês; o original fica guardado ao lado.</p></div>
+<div class="row">{{if not .Meta.Active}}<form method="post" action="/p/{{.PID}}/profile/confirm"><button class="primary">✓ Confirmar e ativar perfil</button></form>{{else}}<span class="tag ok">Perfil ativo</span>{{end}}
+<a class="btn" href="/p/{{.PID}}/onboarding">Subir CV novo</a></div></div>
+{{if not .Meta.Active}}<div class="steps"><span>1 · Contactos</span><span>2 · CV</span><span>3 · Entrevista</span><span class="on">4 · Revisão</span></div>{{end}}
+
+{{if .Findings}}<div class="flash warn"><b>Pontos a reforçar ({{len .Findings}}):</b> {{range $i, $f := .Findings}}{{if lt $i 4}}<div class="small">• {{$f.Topic}}: {{trunc $f.Question 160}}</div>{{end}}{{end}}
+<a href="/p/{{.PID}}/onboarding/interview">Responder na entrevista →</a></div>{{end}}
+<p class="small muted">Experiência total calculada pelas datas: <b>{{.Years}} anos</b>. Frases marcadas como “sem evidência” nunca são usadas.</p>
+
+<form method="post" action="/p/{{.PID}}/profile">
+<fieldset><legend>Headlines aprovadas</legend>
+<p class="help">Os títulos de posicionamento que o sistema pode usar. Nunca cria títulos novos.</p>
+<div id="hl">{{range .P.Headlines}}<div class="row" style="margin:.3rem 0"><span class="mono muted">{{.ID}}</span><input type="hidden" name="h_id" value="{{.ID}}"><input type="text" name="h_text" value="{{.Text}}"></div>{{end}}</div>
+<template id="t-hl"><div class="row" style="margin:.3rem 0"><input type="hidden" name="h_id" value=""><input type="text" name="h_text" placeholder="novo headline"></div></template>
+<button class="sm" data-add="t-hl" data-target="hl">+ headline</button>
+</fieldset>
+
+<fieldset><legend>Resumo (fatos)</legend>
+<div id="sum">{{range .P.Summary}}<div class="claim {{if .NoEvid}}c-flagged{{end}}"><div class="cm">{{.ID}} · {{.Source}}{{if .Original}} · original: {{trunc .Original 90}}{{end}}</div>
+<input type="hidden" name="s_id" value="{{.ID}}"><textarea name="s_text">{{.Text}}</textarea>
+<label class="check small"><input type="checkbox" name="s_noev_{{.ID}}" {{if .NoEvid}}checked{{end}}> sem evidência (não usar)</label></div>{{end}}</div>
+<template id="t-sum"><div class="claim"><input type="hidden" name="s_id" value=""><textarea name="s_text" placeholder="novo fato de resumo"></textarea></div></template>
+<button class="sm" data-add="t-sum" data-target="sum">+ fato</button>
+</fieldset>
+
+<fieldset><legend>Experiências</legend>
+<div id="exps">
+{{range .P.Experiences}}{{$e := .}}
+<div class="card {{if .Hidden}}tight{{end}}">
+  <div class="row between"><span class="mono muted">{{.ID}} · {{.Period}}</span><span class="row"><label class="check small"><input type="checkbox" name="e_hidden_{{.ID}}" {{if .Hidden}}checked{{end}}> ocultar dos CVs</label><label class="check small"><input type="checkbox" name="e_del_{{.ID}}"> apagar</label></span></div>
+  <input type="hidden" name="e_id" value="{{.ID}}">
+  <div class="grid3"><div><label>Cargo</label><input type="text" name="e_title" value="{{.Title}}"></div><div><label>Empresa</label><input type="text" name="e_company" value="{{.Company}}"></div><div><label>Tipo</label><input type="text" name="e_type" value="{{.Type}}"></div></div>
+  <div class="grid3" style="grid-template-columns:1fr 1fr .6fr .6fr"><div><label>Cidade</label><input type="text" name="e_city" value="{{.City}}"></div><div><label>País</label><input type="text" name="e_country" value="{{.Country}}"></div><div><label>Início (AAAA-MM)</label><input type="text" name="e_start" value="{{.Start}}"></div><div><label>Fim (vazio = atual)</label><input type="text" name="e_end" value="{{.End}}"></div></div>
+  <label>Pontos (fatos)</label>
+  <div id="b-{{.ID}}">{{range .Bullets}}<div class="claim"><div class="cm">{{.ID}} · {{.Source}}{{if .Original}} · original: {{trunc .Original 100}}{{end}}</div><input type="hidden" name="b_{{$e.ID}}_id" value="{{.ID}}"><textarea name="b_{{$e.ID}}_text">{{.Text}}</textarea></div>{{end}}</div>
+  <template id="t-b-{{.ID}}"><div class="claim"><input type="hidden" name="b_{{$e.ID}}_id" value=""><textarea name="b_{{$e.ID}}_text" placeholder="novo fato (apague o texto para remover)"></textarea></div></template>
+  <button class="sm" data-add="t-b-{{.ID}}" data-target="b-{{.ID}}">+ ponto</button>
+</div>
+{{end}}
+</div>
+<details><summary>+ Adicionar experiência</summary>
+<div class="card"><input type="hidden" name="e_id" value="">
+  <div class="grid3"><div><label>Cargo</label><input type="text" name="e_title"></div><div><label>Empresa</label><input type="text" name="e_company"></div><div><label>Tipo</label><input type="text" name="e_type" value="full-time"></div></div>
+  <div class="grid3" style="grid-template-columns:1fr 1fr .6fr .6fr"><div><label>Cidade</label><input type="text" name="e_city"></div><div><label>País</label><input type="text" name="e_country"></div><div><label>Início</label><input type="text" name="e_start" placeholder="2019-01"></div><div><label>Fim</label><input type="text" name="e_end"></div></div>
+  <label>Pontos (um por caixa)</label>{{range seq 4}}<textarea name="b_new{{len $.P.Experiences}}_text"></textarea><input type="hidden" name="b_new{{len $.P.Experiences}}_id" value="">{{end}}
+</div></details>
+</fieldset>
+
+<fieldset><legend>Projetos</legend>
+{{range .P.Projects}}{{$p := .}}
+<div class="card">
+  <div class="row between"><span class="mono muted">{{.ID}}</span><label class="check small"><input type="checkbox" name="p_del_{{.ID}}"> apagar</label></div>
+  <input type="hidden" name="p_id" value="{{.ID}}">
+  <div class="grid3"><div><label>Nome</label><input type="text" name="p_name" value="{{.Name}}"></div><div><label>URL</label><input type="text" name="p_url" value="{{.URL}}"></div><div><label>Stack (vírgulas)</label><input type="text" name="p_stack" value="{{join .Stack ", "}}"></div></div>
+  <label>Descrição</label><textarea name="p_desc">{{.Description}}</textarea>
+  <div class="grid3">
+    <div><label>Papel</label><select name="p_role">{{range $o := (split "|sole author|co-author|client work|contributor")}}<option value="{{$o}}" {{if eq $o $p.Role}}selected{{end}}>{{if $o}}{{$o}}{{else}}—{{end}}</option>{{end}}</select></div>
+    <div><label>Estado</label><select name="p_status">{{range $o := (split "|live|prototype|discontinued")}}<option value="{{$o}}" {{if eq $o $p.Status}}selected{{end}}>{{if $o}}{{$o}}{{else}}—{{end}}</option>{{end}}</select></div>
+    <div><label>Tipo</label><select name="p_kind">{{range $o := (split "|own product|client|community")}}<option value="{{$o}}" {{if eq $o $p.Kind}}selected{{end}}>{{if $o}}{{$o}}{{else}}—{{end}}</option>{{end}}</select></div>
+  </div>
+  <label>Fatos do projeto</label>
+  <div id="pf-{{.ID}}">{{range .Facts}}<div class="claim"><div class="cm">{{.ID}}</div><input type="hidden" name="pf_{{$p.ID}}_id" value="{{.ID}}"><textarea name="pf_{{$p.ID}}_text">{{.Text}}</textarea></div>{{end}}</div>
+  <template id="t-pf-{{.ID}}"><div class="claim"><input type="hidden" name="pf_{{$p.ID}}_id" value=""><textarea name="pf_{{$p.ID}}_text" placeholder="novo fato"></textarea></div></template>
+  <button class="sm" data-add="t-pf-{{.ID}}" data-target="pf-{{.ID}}">+ fato</button>
+</div>
+{{end}}
+<details><summary>+ Adicionar projeto</summary><div class="card"><input type="hidden" name="p_id" value="">
+  <div class="grid3"><div><label>Nome</label><input type="text" name="p_name"></div><div><label>URL</label><input type="text" name="p_url"></div><div><label>Stack</label><input type="text" name="p_stack"></div></div>
+  <label>Descrição</label><textarea name="p_desc"></textarea>
+  <input type="hidden" name="p_role" value=""><input type="hidden" name="p_status" value=""><input type="hidden" name="p_kind" value="">
+</div></details>
+</fieldset>
+
+<div class="grid2">
+<fieldset><legend>Competências</legend><p class="help">Uma por linha: <code>Nome | Categoria | IDs de evidência</code></p><textarea name="skills" class="big">{{.Skills}}</textarea></fieldset>
+<fieldset><legend>Idiomas (CEFR)</legend><p class="help"><code>Idioma | A1…C2 ou Native</code></p><textarea name="languages">{{.Langs}}</textarea>
+<legend style="margin-top:1rem">Formação</legend><p class="help"><code>Grau | Instituição | Cidade | Ano | completed/incomplete/in progress</code></p><textarea name="education">{{.Edu}}</textarea>
+<p class="help">Certificações: <code>Nome | Emissor | Data | Validade</code></p><textarea name="certs">{{.Certs}}</textarea></fieldset>
+</div>
+
+<fieldset><legend>Outros fatos (entrevista, períodos sem registo…)</legend>
+<div id="xs">{{range .P.Extra}}<div class="claim"><div class="cm">{{.ID}} · {{.Source}}</div><input type="hidden" name="x_id" value="{{.ID}}"><textarea name="x_text">{{.Text}}</textarea></div>{{end}}</div>
+<template id="t-x"><div class="claim"><input type="hidden" name="x_id" value=""><textarea name="x_text"></textarea></div></template>
+<button class="sm" data-add="t-x" data-target="xs">+ fato</button>
+</fieldset>
+
+<div class="row" style="position:sticky;bottom:0;background:var(--bg);padding:.8rem 0;border-top:1px solid var(--border)">
+<button class="primary">Guardar perfil</button>
+</div>
+</form>
+
+<details style="margin-top:1rem"><summary>Avançado: editar em JSON</summary>
+<form method="post" action="/p/{{.PID}}/profile/json"><textarea name="json" class="code">{{.JSON}}</textarea><button>Guardar JSON</button></form></details>
+{{if .Versions}}<details style="margin-top:1rem"><summary>Versões anteriores ({{len .Versions}})</summary>
+<form method="post" action="/p/{{.PID}}/profile/restore" class="row"><select name="v" style="max-width:260px">{{range .Versions}}<option>{{.}}</option>{{end}}</select><button class="sm" data-confirm="Restaurar esta versão? A atual fica arquivada.">Restaurar</button></form></details>{{end}}
+{{template "foot" .}}{{end}}

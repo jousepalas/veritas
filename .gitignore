@@ -1,0 +1,5 @@
+data/
+workspace/*
+!workspace/.gitkeep
+bin/
+*.tmp

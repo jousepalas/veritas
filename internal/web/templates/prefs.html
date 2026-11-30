@@ -1,0 +1,106 @@
+{{define "prefs"}}{{template "head" .}}
+<h1>Preferências de procura</h1>
+<p class="sub">Ao guardar, as pontuações das vagas já analisadas são recalculadas (sem gastar IA).</p>
+<form method="post" action="/p/{{.PID}}/prefs">
+<div class="grid2">
+<fieldset><legend>O que procurar</legend>
+  <label>Palavras-chave (uma por linha)</label><textarea name="keywords" class="big">{{lines .C.Keywords}}</textarea>
+  <div class="help">Usadas nas pesquisas das fontes e na pré-filtragem. Ex.: Backend Engineer, Laravel, PHP, Node.js, AI engineer.</div>
+  <label>Tipos de trabalho</label>
+  {{range .JobTypes}}<label class="check"><input type="checkbox" name="jt_{{.}}" {{if boolget $.C.JobTypes .}}checked{{end}}> {{index $.JobTypeLabels .}}</label>{{end}}
+  <label class="check"><input type="checkbox" name="holiday" {{if .C.HolidayMode}}checked{{end}}> <span><b>Modo férias / disponível agora</b> — dá prioridade a trabalhos curtos com início imediato</span></label>
+  <label>Tarifa mínima por hora para temporários/gigs (€)</label><input type="number" name="min_hourly" value="{{num .C.MinHourlyEUR}}" class="num">
+</fieldset>
+<fieldset><legend>Volume e qualidade</legend>
+  <label>Vagas por grupo no painel</label><input type="number" name="per_group" value="{{.C.PerGroup}}" class="num">
+  <label>Pontuação mínima (0–100)</label><input type="number" name="min_score" value="{{.C.MinScore}}" class="num">
+  <div class="help">Abaixo disto a vaga não entra no top (pode sempre “mostrar abaixo do limiar”). Nunca enchemos a lista com vagas fracas.</div>
+  <label>Máximo de vagas analisadas com IA por procura</label><input type="number" name="analyze_per_run" value="{{.C.AnalyzePerRun}}" class="num">
+  <div class="help">Protege a quota gratuita. As vagas são pré-filtradas sem IA e distribuídas pelos grupos por ordem de prioridade.</div>
+  <h3>Pesos do scoring</h3>
+  <div class="grid3">
+    <div><label>Stack</label><input type="number" name="w_stack" value="{{num .C.Weights.Stack}}" class="num"></div>
+    <div><label>Salário</label><input type="number" name="w_salary" value="{{num .C.Weights.Salary}}" class="num"></div>
+    <div><label>Remoto</label><input type="number" name="w_remote" value="{{num .C.Weights.Remote}}" class="num"></div>
+    <div><label>País</label><input type="number" name="w_country" value="{{num .C.Weights.Country}}" class="num"></div>
+    <div><label>Tipo de empresa</label><input type="number" name="w_company" value="{{num .C.Weights.Company}}" class="num"></div>
+  </div>
+  <h3>Modelo de trabalho (0 a 1)</h3>
+  <div class="grid3"><div><label>Remoto</label><input type="text" name="rp_remote" value="{{mapget .C.RemotePref "remote"}}" class="num"></div><div><label>Híbrido</label><input type="text" name="rp_hybrid" value="{{mapget .C.RemotePref "hybrid"}}" class="num"></div><div><label>Presencial</label><input type="text" name="rp_onsite" value="{{mapget .C.RemotePref "onsite"}}" class="num"></div></div>
+  <h3>Tipo de empresa</h3>
+  <div class="grid3">{{range .CompanyTypes}}<div><label>{{.}}</label><select name="cp_{{.}}"><option value="1" {{if eq (intget $.C.CompanyPrefs .) 1}}selected{{end}}>Preferir</option><option value="0" {{if eq (intget $.C.CompanyPrefs .) 0}}selected{{end}}>Neutro</option><option value="-1" {{if eq (intget $.C.CompanyPrefs .) -1}}selected{{end}}>Evitar</option></select></div>{{end}}</div>
+</fieldset>
+</div>
+
+<fieldset><legend>Grupos de países (separadores do painel)</legend>
+<label>Ordem de prioridade (chaves)</label><input type="text" name="country_order" value="{{join .C.CountryOrder ", "}}">
+<table><tr><th>Ativo</th><th>Grupo</th><th>Países (ISO-2)</th><th>Salário mínimo anual bruto (€)</th></tr>
+{{range .Groups}}<tr><td><input type="checkbox" name="g_en_{{.Key}}" {{if .Enabled}}checked{{end}}></td>
+<td><input type="text" name="g_name_{{.Key}}" value="{{.Name}}"><span class="mono muted">{{.Key}}</span></td>
+<td>{{if eq .Key "global"}}<span class="muted small">resto do mundo e remoto global</span>{{else}}<input type="text" name="g_cc_{{.Key}}" value="{{join .Countries ", "}}">{{end}}</td>
+<td><input type="number" name="ms_{{.Key}}" value="{{num (mapget $.C.MinSalaryEUR .Key)}}" class="num"></td></tr>{{end}}
+</table>
+</fieldset>
+
+<fieldset><legend>Autorização de trabalho por país</legend>
+<p class="help">Usada só localmente para filtrar vagas impossíveis (ex.: “precisa de visto e a vaga não patrocina”). Não entra em CVs nem é enviada à IA.</p>
+<div class="grid">{{range .CCs}}<div><label>{{country .}} ({{.}})</label><select name="wa_{{.}}"><option value="unknown">Não definido</option><option value="allowed" {{if eq (strget $.C.WorkAuth .) "allowed"}}selected{{end}}>Posso trabalhar</option><option value="sponsorship" {{if eq (strget $.C.WorkAuth .) "sponsorship"}}selected{{end}}>Preciso de visto</option></select></div>{{end}}
+<div><label>Outro país (ISO-2)</label><div class="row"><input type="text" name="wa_new_cc" class="num" placeholder="SG"><select name="wa_new" style="width:auto"><option value="allowed">Posso trabalhar</option><option value="sponsorship">Preciso de visto</option></select></div></div></div>
+</fieldset>
+
+<fieldset><legend>Fontes de vagas</legend>
+<div class="grid3">
+  <div>
+    <label class="check"><input type="checkbox" name="src_remotive" {{if .C.Sources.Remotive}}checked{{end}}> Remotive (remoto)</label>
+    <label class="check"><input type="checkbox" name="src_remoteok" {{if .C.Sources.RemoteOK}}checked{{end}}> RemoteOK (remoto)</label>
+    <label class="check"><input type="checkbox" name="src_himalayas" {{if .C.Sources.Himalayas}}checked{{end}}> Himalayas (remoto)</label>
+    <label class="check"><input type="checkbox" name="src_wwr" {{if .C.Sources.WWR}}checked{{end}}> We Work Remotely (RSS)</label>
+    <label class="check"><input type="checkbox" name="src_arbeitnow" {{if .C.Sources.Arbeitnow}}checked{{end}}> Arbeitnow (Europa/DE)</label>
+    <label class="check"><input type="checkbox" name="src_gupy" {{if .C.Sources.Gupy}}checked{{end}}> Gupy (Brasil)</label>
+    <label class="check"><input type="checkbox" name="src_adzuna" {{if .C.Sources.Adzuna}}checked{{end}}> Adzuna {{if not .HasAdzuna}}<span class="tag warn">sem chave</span>{{end}}</label>
+    <label class="check"><input type="checkbox" name="src_jooble" {{if .C.Sources.Jooble}}checked{{end}}> Jooble {{if not .HasJooble}}<span class="tag warn">sem chave</span>{{end}}</label>
+  </div>
+  <div>
+    <label>Greenhouse (tokens de empresas, um por linha)</label><textarea name="greenhouse" placeholder="ex.: adyen">{{lines .C.Sources.Greenhouse}}</textarea>
+    <label>Lever</label><textarea name="lever">{{lines .C.Sources.Lever}}</textarea>
+    <div class="help">O token é a parte do URL de carreiras: boards.greenhouse.io/<b>empresa</b>, jobs.lever.co/<b>empresa</b>.</div>
+  </div>
+  <div>
+    <label>Ashby</label><textarea name="ashby">{{lines .C.Sources.Ashby}}</textarea>
+    <label>Recruitee (muitas empresas NL/UE)</label><textarea name="recruitee" placeholder="ex.: empresa (de empresa.recruitee.com)">{{lines .C.Sources.Recruitee}}</textarea>
+  </div>
+</div>
+<label>Feeds RSS de portais (um URL por linha)</label><textarea name="rss" placeholder="https://…/rss">{{lines .C.Sources.RSS}}</textarea>
+<label class="check"><input type="checkbox" name="gmail_alerts" {{if .C.Sources.GmailAlerts}}checked{{end}}> <span><b>Alertas por email</b> (LinkedIn, Indeed, Bayt, GulfTalent, Net-Empregos, Malt, Upwork…): crie alertas nesses portais com o email dedicado e um filtro no Gmail que os coloque numa etiqueta.</span></label>
+<label>Etiqueta do Gmail</label><input type="text" name="gmail_label" value="{{.C.Sources.GmailLabel}}" style="max-width:260px">
+</fieldset>
+
+<fieldset><legend>Geração de CV e carta (padrões)</legend>
+<div class="grid3">
+  <div><label>Modo</label><select name="gen_mode"><option value="mixed" {{if eq .C.Gen.Mode "mixed"}}selected{{end}}>Misto — o sistema pré-preenche, eu ajusto num ecrã</option><option value="auto" {{if eq .C.Gen.Mode "auto"}}selected{{end}}>Automático — gera logo ao aprovar</option><option value="guided" {{if eq .C.Gen.Mode "guided"}}selected{{end}}>Guiado — passo a passo</option></select></div>
+  <div><label>Template</label><select name="gen_template"><option value="">Automático</option>{{range .Templates}}<option value="{{.}}" {{if eq $.C.Gen.Template .}}selected{{end}}>{{tplname .}}</option>{{end}}</select></div>
+  <div><label>Tom do CV</label><select name="gen_tone"><option value="">Automático</option><option value="technical" {{if eq .C.Gen.ToneCV "technical"}}selected{{end}}>Técnico</option><option value="strategic" {{if eq .C.Gen.ToneCV "strategic"}}selected{{end}}>Estratégico</option><option value="leadership" {{if eq .C.Gen.ToneCV "leadership"}}selected{{end}}>Liderança</option></select></div>
+  <div><label>Carta: tom</label><select name="gen_letter_tone"><option value="direct" {{if eq .C.Gen.LetterTone "direct"}}selected{{end}}>Direto</option><option value="warm" {{if eq .C.Gen.LetterTone "warm"}}selected{{end}}>Caloroso</option></select></div>
+  <div><label>Carta: tamanho</label><select name="gen_letter_length"><option value="short" {{if eq .C.Gen.LetterLength "short"}}selected{{end}}>Curta (~150)</option><option value="medium" {{if eq .C.Gen.LetterLength "medium"}}selected{{end}}>Média (~250)</option><option value="long" {{if eq .C.Gen.LetterLength "long"}}selected{{end}}>Longa (~400)</option></select></div>
+  <div><label>Quando gerar carta</label><select name="gen_letter_policy"><option value="when_needed" {{if eq .C.Gen.LetterPolicy "when_needed"}}selected{{end}}>Quando a vaga pede ou é por email</option><option value="always" {{if eq .C.Gen.LetterPolicy "always"}}selected{{end}}>Sempre</option><option value="never" {{if eq .C.Gen.LetterPolicy "never"}}selected{{end}}>Nunca</option></select></div>
+  <div><label>Páginas do CV</label><select name="gen_pages"><option value="1" {{if eq .C.Gen.Pages 1}}selected{{end}}>1</option><option value="2" {{if eq .C.Gen.Pages 2}}selected{{end}}>2</option></select></div>
+</div>
+<label class="check"><input type="checkbox" name="never_sidebar_us" {{if .C.Gen.NeverSidebarUS}}checked{{end}}> Nunca usar o Hybrid Sidebar para os EUA</label>
+<table style="margin-top:.6rem"><tr><th>Região</th><th>Mostrar idade</th><th>Mostrar foto</th></tr>
+{{range .Regions}}<tr><td>{{index $.RegionLabels .}}</td><td><input type="checkbox" name="age_{{.}}" {{if boolget $.C.Gen.ShowAge .}}checked{{end}}></td><td><input type="checkbox" name="photo_{{.}}" {{if boolget $.C.Gen.ShowPhoto .}}checked{{end}}></td></tr>{{end}}
+</table>
+<p class="help">Nos EUA, idade e foto são sempre omitidas (prática anti-discriminação).</p>
+</fieldset>
+
+<fieldset><legend>Envio, retenção e IA por agente</legend>
+<div class="grid3">
+  <div><label>Máximo de emails por dia</label><input type="number" name="max_emails_day" value="{{.C.MaxEmailsDay}}" class="num"></div>
+  <div><label>Follow-up após (dias)</label><input type="number" name="follow_up_days" value="{{.C.FollowUpDays}}" class="num"></div>
+  <div><label>Apagar rejeitadas/rascunhos após (dias)</label><input type="number" name="retention_days" value="{{.C.RetentionDays}}" class="num"></div>
+</div>
+<details><summary class="small">Fornecedor de IA por agente (só este perfil)</summary>
+<table>{{range .Agents}}<tr><td>{{index $.AgentLabels .}}</td><td><select name="ar_{{.}}"><option value="">Configuração global</option>{{$a := .}}{{range $.Providers}}<option value="{{.Key}}" {{if eq (strget $.C.AgentRoutes $a) .Key}}selected{{end}}>{{.Label}}</option>{{end}}</select></td></tr>{{end}}</table></details>
+</fieldset>
+<div class="row" style="position:sticky;bottom:0;background:var(--bg);padding:.8rem 0;border-top:1px solid var(--border)"><button class="primary">Guardar preferências</button></div>
+</form>
+{{template "foot" .}}{{end}}

@@ -1,0 +1,115 @@
+{{define "apps"}}{{template "head" .}}
+<div class="top"><div><h1>Candidaturas</h1><p class="sub">Tracker: enviada → entrevista → oferta/recusa. Emails hoje: {{.SentToday}} de {{.Max}}.</p></div></div>
+<div class="subtabs"><a href="?" class="{{if not .Filter}}on{{end}}">Todas</a>{{range .Statuses}}<a href="?s={{.}}" class="{{if eq $.Filter .}}on{{end}}">{{appstatus .}} {{if index $.Counts .}}<span class="pill">{{index $.Counts .}}</span>{{end}}</a>{{end}}</div>
+<div class="card">
+<table>
+<tr><th>Vaga</th><th>Estado</th><th>Enviada</th><th>Follow-up</th><th>Template</th><th></th></tr>
+{{range .Rows}}<tr>
+<td><a href="/p/{{$.PID}}/apps/{{.ID}}"><b>{{if .Job}}{{.Job.Title}}{{else}}(vaga apagada){{end}}</b></a><div class="small muted">{{if .Job}}{{.Job.Company}} · {{country .Job.Country}}{{end}}</div></td>
+<td><span class="pill">{{appstatus .Status}}</span></td>
+<td class="small">{{if .SentAt}}{{pdate .SentAt}}{{else}}—{{end}}</td>
+<td class="small">{{if .FollowUpAt}}<span {{if .Due}}style="color:var(--red);font-weight:700"{{end}}>{{pdate .FollowUpAt}}{{if .Due}} ⚠{{end}}</span>{{else}}—{{end}}</td>
+<td class="small">{{tplname .Config.Template}}</td>
+<td><form method="post" action="/p/{{$.PID}}/apps/{{.ID}}/status" class="row" style="gap:.2rem"><select name="status" style="width:auto;font-size:.8rem;padding:.2rem">{{$st := .Status}}{{range $.Statuses}}<option value="{{.}}" {{if eq . $st}}selected{{end}}>{{appstatus .}}</option>{{end}}</select><button class="sm">ok</button></form></td>
+</tr>{{else}}<tr><td colspan="6" class="empty">Ainda não há candidaturas. Aprove vagas para gerar CVs.</td></tr>{{end}}
+</table></div>
+{{template "foot" .}}{{end}}
+
+{{define "claimedit"}}<div class="claim {{claimcls .C.Status}}"><div class="cm">{{template "claimbadge" .C}}</div><textarea name="c:{{.Path}}">{{if ne .C.Status "removed"}}{{.C.Text}}{{end}}</textarea>{{if eq .C.Status "removed"}}<div class="small muted">removido: {{.C.Text}}</div>{{end}}</div>{{end}}
+
+{{define "app"}}{{template "head" .}}
+<p><a href="/p/{{.PID}}/apps">← Candidaturas</a> · <a href="/p/{{.PID}}/jobs/{{.J.ID}}">vaga</a></p>
+<div class="top"><div><h1>{{.J.Title}}</h1><p class="sub">{{.J.Company}} · {{tplname .A.Config.Template}} · tom {{tonename .A.Config.ToneCV}} · <span class="pill">{{appstatus .A.Status}}</span></p></div>
+<div class="row">{{if .Files.cv_pdf}}<a class="btn primary" href="/p/{{.PID}}/apps/{{.A.ID}}/file/cv_pdf?dl=1">⬇ CV (PDF)</a>{{end}}
+{{if .Files.ats_pdf}}<a class="btn" href="/p/{{.PID}}/apps/{{.A.ID}}/file/ats_pdf?dl=1">⬇ CV ATS</a>{{end}}
+{{if .Files.letter_pdf}}<a class="btn" href="/p/{{.PID}}/apps/{{.A.ID}}/file/letter_pdf?dl=1">⬇ Carta</a>{{end}}</div></div>
+
+{{if .A.Unverified}}<div class="flash err"><b>Frases editadas por si sem fato de suporte</b> — o envio está bloqueado até as confirmar ou remover:
+{{range .A.Unverified}}<form method="post" action="/p/{{$.PID}}/apps/{{$.A.ID}}/addfact" class="card tight" style="margin:.5rem 0;color:var(--text)">
+<div class="small">“{{.}}”</div><input type="hidden" name="text" value="{{.}}">
+<div class="row" style="margin-top:.3rem"><label class="check small"><input type="checkbox" name="true"> É verdade — adicionar ao perfil em</label>
+<select name="target" style="width:auto"><option value="">Outros fatos</option>{{range $.Experiences}}<option value="{{.ID}}">{{.Company}}</option>{{end}}</select><button class="sm">Adicionar</button></div></form>{{end}}</div>{{end}}
+
+<div class="grid2">
+<div>
+<form method="post" action="/p/{{.PID}}/apps/{{.A.ID}}/edit">
+<div class="card">
+<div class="row between"><h3 style="margin:0">CV</h3><span class="small muted">↳ = fatos citados · verde verificado · laranja corrigido · vermelho por rever</span></div>
+{{with .A.CV}}
+<p class="small"><b>Headline:</b> {{.Headline}}</p>
+<h3>Resumo <button class="sm" formaction="/p/{{$.PID}}/apps/{{$.A.ID}}/regen" name="section" value="summary">↻</button></h3>
+{{range $i, $c := .Summary}}{{template "claimedit" (dict "C" $c "Path" (printf "summary.%d" $i))}}{{end}}
+{{if .Highlights}}<h3>Conquistas</h3>{{range $i, $c := .Highlights}}{{template "claimedit" (dict "C" $c "Path" (printf "highlight.%d" $i))}}{{end}}{{end}}
+<h3>Experiência <button class="sm" formaction="/p/{{$.PID}}/apps/{{$.A.ID}}/regen" name="section" value="experience">↻</button></h3>
+{{range $.Exps}}{{$e := .}}<p class="small" style="margin:.6rem 0 .1rem"><b>{{.Title}}</b> — {{.Company}} <span class="muted">{{.Period}}</span></p>
+{{range $i, $c := .Bullets}}{{template "claimedit" (dict "C" $c "Path" (printf "exp.%s.%d" $e.ID $i))}}{{end}}{{end}}
+{{if $.Projs}}<h3>Projetos <button class="sm" formaction="/p/{{$.PID}}/apps/{{$.A.ID}}/regen" name="section" value="projects">↻</button></h3>
+{{range $.Projs}}{{$p := .}}<p class="small" style="margin:.6rem 0 .1rem"><b>{{.Name}}</b></p>{{range $i, $c := .Lines}}{{template "claimedit" (dict "C" $c "Path" (printf "proj.%s.%d" $p.ID $i))}}{{end}}{{end}}{{end}}
+<h3>Competências</h3>
+<textarea name="skills">{{join .Skills ", "}}</textarea>
+<div class="help">Só entram competências do perfil: {{trunc $.AllSkills 400}}</div>
+{{end}}
+</div>
+{{with .A.Letter}}
+<div class="card">
+<div class="row between"><h3 style="margin:0">{{if eq .Kind "gig_proposal"}}Proposta curta{{else}}Carta{{end}}</h3><button class="sm" formaction="/p/{{$.PID}}/apps/{{$.A.ID}}/regen" name="section" value="letter">↻ regenerar</button></div>
+<p class="small muted">{{.Greeting}}</p>
+{{range $i, $c := .Paragraphs}}{{template "claimedit" (dict "C" $c "Path" (printf "letter.%d" $i))}}{{end}}
+<p class="small muted">{{.Closing}}</p>
+</div>{{end}}
+<div class="card">
+<h3 style="margin-top:0">Envio</h3>
+<label>Para</label><input type="email" name="email_to" value="{{.A.EmailTo}}" placeholder="recrutamento@empresa.com">
+{{if .A.EmailFromJob}}<div class="help" style="color:var(--amber)">Endereço extraído do anúncio — confirme que é da empresa antes de enviar.</div>{{end}}
+<label>Assunto</label><input type="text" name="subject" value="{{.A.Subject}}">
+</div>
+<div class="row" style="position:sticky;bottom:0;background:var(--bg);padding:.8rem 0;border-top:1px solid var(--border)">
+<button class="primary">Guardar edições (verifica e gera de novo)</button>
+<button formaction="/p/{{.PID}}/apps/{{.A.ID}}/regen" name="section" value="all" data-confirm="Regenerar o CV inteiro?">↻ Regenerar tudo</button>
+</div>
+</form>
+</div>
+
+<div>
+<div class="card">
+<h3 style="margin-top:0">Pré-visualização</h3>
+<div class="subtabs">{{if .Files.cv_html}}<a href="/p/{{.PID}}/apps/{{.A.ID}}/file/cv_html" target="pv">CV</a>{{end}}{{if .Files.ats_html}}<a href="/p/{{.PID}}/apps/{{.A.ID}}/file/ats_html" target="pv">ATS</a>{{end}}{{if .Files.letter_html}}<a href="/p/{{.PID}}/apps/{{.A.ID}}/file/letter_html" target="pv">Carta</a>{{end}}{{if .Files.cv_txt}}<a href="/p/{{.PID}}/apps/{{.A.ID}}/file/cv_txt" target="pv">Texto (para formulários)</a>{{end}}</div>
+{{if .Files.cv_html}}<iframe name="pv" class="preview" src="/p/{{.PID}}/apps/{{.A.ID}}/file/cv_html"></iframe>{{else}}<div class="empty">Ficheiros ainda não gerados.</div>{{end}}
+{{if not .Files.cv_pdf}}<p class="small" style="color:var(--amber)">PDF indisponível (Chromium em falta?). Abra a pré-visualização e use Imprimir → Guardar como PDF, ou <form class="inline" method="post" action="/p/{{.PID}}/apps/{{.A.ID}}/render"><button class="sm">tentar de novo</button></form></p>{{end}}
+</div>
+<div class="card">
+<h3 style="margin-top:0">ATS · {{num .A.ATS.Coverage}}% das palavras-chave</h3>
+<p class="small"><b>Encontradas:</b> {{join .A.ATS.Found ", "}}</p>
+<p class="small"><b>Em falta:</b> {{join .A.ATS.Missing ", "}}</p>
+{{range .A.ATS.Warnings}}<p class="small" style="color:var(--amber)">• {{.}}</p>{{end}}
+</div>
+<div class="card">
+<h3 style="margin-top:0">Enviar</h3>
+{{if eq .A.Config.Channel "portal"}}<p class="small">Candidatura por portal: abra o anúncio, carregue o <b>CV ATS</b> (ou o texto para formulários) e depois marque como submetida.</p>
+{{if .J.URL}}<a class="btn" href="{{.J.URL}}" target="_blank" rel="noopener">Abrir portal ↗</a>{{end}}
+<form method="post" action="/p/{{.PID}}/apps/{{.A.ID}}/applied" class="inline"><button class="ok">✓ Já submeti no portal</button></form>
+<hr>{{end}}
+{{if .Gmail}}
+<form method="post" action="/p/{{.PID}}/apps/{{.A.ID}}/send">
+<p class="small">De <b>{{.From}}</b> para <b>{{if .A.EmailTo}}{{.A.EmailTo}}{{else}}(indique o destinatário e guarde){{end}}</b>, com o CV em PDF{{if .A.Letter}} e a carta no corpo do email{{end}}. Hoje: {{.SentToday}}/{{.Max}}.</p>
+<label class="check"><input type="checkbox" name="confirm"> Revi o CV e a carta e quero enviar agora</label>
+<button class="primary" {{if not .A.EmailTo}}disabled{{end}}>✉ Enviar por email</button>
+</form>
+{{else}}<p class="small muted">Gmail não ligado. <a href="/p/{{.PID}}/me">Ligar</a> — ou descarregue os PDFs e envie manualmente.</p>
+<form method="post" action="/p/{{.PID}}/apps/{{.A.ID}}/applied" class="inline"><button class="sm ok">✓ Enviei manualmente</button></form>{{end}}
+</div>
+<div class="card">
+<h3 style="margin-top:0">Tracker</h3>
+<form method="post" action="/p/{{.PID}}/apps/{{.A.ID}}/status">
+<div class="grid2"><div><label>Estado</label><select name="status">{{range .Statuses}}<option value="{{.}}" {{if eq . $.A.Status}}selected{{end}}>{{appstatus .}}</option>{{end}}</select></div>
+<div><label>Follow-up</label><input type="date" name="follow_up" value="{{pdate .A.FollowUpAt}}"></div></div>
+<label>Notas</label><textarea name="notes">{{.A.Notes}}</textarea>
+<button class="sm" style="margin-top:.5rem">Guardar</button></form>
+{{if .Follow}}<details style="margin-top:.6rem"><summary class="small">Rascunho de follow-up</summary><textarea id="fu" class="big">{{.Follow}}</textarea><button class="sm" data-copy="fu">Copiar</button></details>{{end}}
+<h3>Histórico</h3>
+{{range .A.History}}<div class="small"><span class="muted mono">{{dt .At}}</span> {{.Text}}</div>{{end}}
+</div>
+<div class="card small"><b>Porque estas escolhas:</b><ul>{{range .A.Config.Rationale}}<li>{{.}}</li>{{end}}</ul>{{if .A.CV}}<p class="muted">{{.A.CV.Rationale}}</p>{{end}}</div>
+</div>
+</div>
+{{template "foot" .}}{{end}}

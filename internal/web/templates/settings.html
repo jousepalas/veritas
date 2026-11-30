@@ -1,0 +1,91 @@
+{{define "settings"}}{{template "head" .}}
+<h1>Configurações</h1>
+<p class="sub">Partilhadas por todos os perfis desta máquina. As chaves ficam encriptadas no cofre global e nunca aparecem no ecrã depois de guardadas.</p>
+
+<form method="post" action="/settings">
+<h2>Inteligência artificial</h2>
+<p class="help">Ordem = prioridade. Se um fornecedor falhar ou atingir o limite, o seguinte é usado automaticamente. Para começar grátis: crie uma chave do Gemini em aistudio.google.com.</p>
+<label>Ordem dos fornecedores (chaves separadas por vírgula)</label>
+<input type="text" name="order" value="{{range $i, $p := .G.Providers}}{{if $i}},{{end}}{{$p.Key}}{{end}}">
+{{range .G.Providers}}
+<fieldset>
+  <legend>{{.Label}} {{if index $.Has (printf "llm_%s" .Key)}}<span class="tag ok">chave guardada</span>{{else if .NeedsKey}}<span class="tag warn">sem chave</span>{{end}}</legend>
+  <div class="grid3">
+    <div><label class="check"><input type="checkbox" name="en_{{.Key}}" {{if .Enabled}}checked{{end}}> Ativo</label>
+      <label>Chave de API</label><input type="password" name="key_{{.Key}}" placeholder="{{if .NeedsKey}}colar para guardar/substituir{{else}}não precisa{{end}}" autocomplete="off">
+      {{if index $.Has (printf "llm_%s" .Key)}}<label class="check"><input type="checkbox" name="del_{{.Key}}"> apagar chave</label>{{end}}</div>
+    <div><label>Modelo</label><input type="text" name="model_{{.Key}}" value="{{.Model}}"><div class="help">Pode mudar quando o fornecedor lançar modelos novos.</div></div>
+    <div><label>URL base</label><input type="text" name="url_{{.Key}}" value="{{.BaseURL}}"><label>Intervalo mínimo (ms)</label><input type="number" name="int_{{.Key}}" value="{{.MinIntervalMs}}" class="num"></div>
+  </div>
+  <button class="sm" formaction="/settings/test/{{.Key}}">Testar ligação</button>
+</fieldset>
+{{end}}
+
+<h3>Fornecedor por agente (opcional)</h3>
+<p class="help">Por defeito usa a ordem acima. Ex.: um modelo local (Ollama) para análise de vagas e o Gemini/Claude para escrever.</p>
+<table><tr><th>Agente</th><th>Fornecedor preferido</th></tr>
+{{range .Agents}}<tr><td>{{index $.AgentLabels .}}</td><td><select name="route_{{.}}"><option value="">Automático</option>{{$a := .}}{{range $.G.Providers}}<option value="{{.Key}}" {{if eq (index $.G.AgentRoutes $a) .Key}}selected{{end}}>{{.Label}}</option>{{end}}</select></td></tr>{{end}}
+</table>
+
+<h2>Email (Gmail)</h2>
+<p class="help">Crie um cliente OAuth do tipo <b>“App para computador” (Desktop)</b> em console.cloud.google.com → APIs e serviços → Credenciais, ative a <b>Gmail API</b>, e adicione o email dedicado como utilizador de teste. Redirect usado: <code>{{.Redirect}}</code>. Depois ligue cada perfil em “Contactos & cofre”.</p>
+<div class="grid2">
+  <div><label>Client ID {{if .Has.google_client_id}}<span class="tag ok">guardado</span>{{end}}</label><input type="password" name="google_client_id" autocomplete="off"></div>
+  <div><label>Client secret {{if .Has.google_client_secret}}<span class="tag ok">guardado</span>{{end}}</label><input type="password" name="google_client_secret" autocomplete="off"></div>
+</div>
+
+<h2>Fontes de vagas com chave (grátis)</h2>
+<div class="grid2">
+  <div><label>Adzuna app_id {{if .Has.adzuna_app_id}}<span class="tag ok">guardado</span>{{end}}</label><input type="password" name="adzuna_app_id" autocomplete="off">
+    <label>Adzuna app_key {{if .Has.adzuna_app_key}}<span class="tag ok">guardado</span>{{end}}</label><input type="password" name="adzuna_app_key" autocomplete="off">
+    <div class="help">developer.adzuna.com — NL, BE, DE, UK, EUA, BR e outros.</div></div>
+  <div><label>Jooble key {{if .Has.jooble_key}}<span class="tag ok">guardado</span>{{end}}</label><input type="password" name="jooble_key" autocomplete="off">
+    <div class="help">jooble.org/api/about — usado para Angola, Portugal, Golfo e onde a Adzuna não chega.</div></div>
+</div>
+
+<h2>Pesquisa web para o analista de mercado (opcional)</h2>
+<div class="grid3">
+  <div><label>API de pesquisa</label><select name="search_api"><option value="">Nenhuma (só links que eu colar)</option><option value="brave" {{if eq .G.SearchAPI "brave"}}selected{{end}}>Brave Search</option><option value="tavily" {{if eq .G.SearchAPI "tavily"}}selected{{end}}>Tavily</option></select></div>
+  <div><label>Brave key {{if .Has.brave_key}}<span class="tag ok">guardado</span>{{end}}</label><input type="password" name="brave_key" autocomplete="off"></div>
+  <div><label>Tavily key {{if .Has.tavily_key}}<span class="tag ok">guardado</span>{{end}}</label><input type="password" name="tavily_key" autocomplete="off"></div>
+</div>
+
+<h2>Agendamento</h2>
+<label class="check"><input type="checkbox" name="scheduler" {{if .G.Scheduler}}checked{{end}}> Procurar vagas automaticamente todos os dias (e preparar a reunião semanal às segundas)</label>
+<label>Hora diária</label><input type="time" name="daily_time" value="{{.G.DailyTime}}" style="width:140px">
+<div class="help">Só corre enquanto o Veritas estiver aberto (o contentor a correr).</div>
+
+<h2>Câmbios para EUR</h2>
+<p class="help">{{.G.RatesNote}} Usados para comparar salários entre países.</p>
+<div class="grid">{{range $k, $v := .G.RatesToEUR}}<div><label>1 {{$k}} =</label><input type="text" name="rate_{{$k}}" value="{{$v}}"></div>{{end}}</div>
+
+<h2>PDF</h2>
+<p>{{if .Chrome}}Chromium encontrado: <code>{{.Chrome}}</code>{{else}}<span class="tag warn">Chromium não encontrado</span> — corra dentro do Dev Container para gerar PDFs.{{end}}</p>
+
+<div style="margin:1.5rem 0"><button class="primary">Guardar configurações</button></div>
+</form>
+{{template "foot" .}}{{end}}
+
+{{define "help"}}{{template "head" .}}
+<h1>Primeiros passos</h1>
+<div class="card md">
+<ol>
+<li><b>IA:</b> em <a href="/settings">Configurações</a>, cole uma chave do Gemini (grátis em aistudio.google.com). Opcional: OpenRouter, Mistral, Claude ou Ollama local como reserva.</li>
+<li><b>Perfil:</b> crie um perfil, preencha os contactos dedicados (ficam no cofre encriptado) e suba o CV em qualquer formato/idioma (HTML, PDF, DOCX, TXT…).</li>
+<li><b>Entrevista:</b> responda às perguntas da IA. É assim que o perfil fica mais sólido: com mais verdade, não com mais texto.</li>
+<li><b>Revisão:</b> confirme o perfil mestre. Tudo o que for gerado depois só pode usar estes fatos.</li>
+<li><b>Preferências:</b> palavras-chave, países, autorização de trabalho, salários mínimos, tipos de trabalho e fontes.</li>
+<li><b>Vagas:</b> “Procurar agora”. As vagas aparecem por grupo de países, com pontuação explicada. Aprove as boas.</li>
+<li><b>Candidatura:</b> depois de aprovar, o sistema gera CV (versão design + versão ATS) e carta, verifica cada frase e mostra-lhe tudo para editar.</li>
+<li><b>Envio:</b> por email via Gmail (ligue a conta dedicada) ou, para portais, abre o link com os ficheiros prontos e marca como submetido.</li>
+<li><b>Negócio (ZZP):</b> ative em “Negócio” para portfólio, estratégia, CRM, propostas, coach de vendas e reunião semanal.</li>
+</ol>
+<h3>Regras de ouro</h3>
+<ul>
+<li>Nada é inventado: cada frase aponta para um fato do perfil (↳ IDs). O verificador corrige ou remove o resto.</li>
+<li>Os modelos de IA nunca recebem nome, email, telefone ou números fiscais.</li>
+<li>Nada é enviado sem o seu clique. Portais como LinkedIn/Indeed entram via alertas de email, sem automação nas contas.</li>
+<li>A camada fiscal é orientação, não aconselhamento. Confirme sempre com um contabilista.</li>
+</ul>
+</div>
+{{template "foot" .}}{{end}}

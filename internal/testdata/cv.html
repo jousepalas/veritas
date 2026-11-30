@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Josemar Hugo Fortes Pereira — Senior Backend Engineer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --surface-hover: #f5f5f5;
+    --text: #171717;
+    --text-secondary: #525252;
+    --text-muted: #737373;
+    --border: #e5e5e5;
+    --border-light: #f0f0f0;
+    --accent: #3b82f6;
+    --accent-dim: rgba(59, 130, 246, 0.1);
+    --accent-hover: #2563eb;
+    --cyan: #06b6d4;
+    --amber: #d97706;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+    --shadow-lg: 0 12px 30px rgba(0,0,0,0.12);
+    --sidebar-width: 300px;
+    --transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  
+  body {
+    font-family:'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  a { color: var(--accent); text-decoration:none; transition: var(--transition); }
+  a:hover { color: var(--accent-hover); }
+
+  /* ---------- Layout ---------- */
+  .layout {
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    width: var(--sidebar-width);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    position: fixed;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 2rem 1.5rem;
+    z-index: 10;
+    overflow-y: auto;
+  }
+
+  .profile {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .profile-photo-wrapper {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    margin: 0 auto 1.25rem;
+  }
+
+  .profile-photo-wrapper::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, #3b82f6, #06b6d4, #8b5cf6, #3b82f6);
+    opacity: 0.7;
+    animation: rotate-glow 4s linear infinite;
+  }
+
+  .profile-photo-wrapper::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(59,130,246,0.3) 0%, transparent 70%);
+    animation: pulse-glow 3s ease-in-out infinite;
+  }
+
+  @keyframes rotate-glow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { opacity: 0.5; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.15); }
+  }
+
+  .profile-photo {
+    position: relative;
+    z-index: 1;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid var(--surface);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .profile h1 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.25rem;
+    color: var(--text);
+  }
+
+  .profile .role {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-weight: 400;
+  }
+
+  .sidebar-nav {
+    flex: 1;
+    margin-bottom: 1.5rem;
+  }
+
+  .sidebar-nav a {
+    display: block;
+    padding: 0.55rem 0.75rem;
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    border-radius: 6px;
+    margin-bottom: 0.15rem;
+    transition: var(--transition);
+    font-weight: 500;
+  }
+
+  .sidebar-nav a:hover,
+  .sidebar-nav a.active {
+    background: var(--accent-dim);
+    color: var(--accent-hover);
+  }
+
+  .sidebar-footer {
+    border-top: 1px solid var(--border);
+    padding-top: 1.25rem;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .sidebar-footer a {
+    color: var(--text-secondary);
+    display: block;
+    margin-bottom: 0.4rem;
+    transition: var(--transition);
+  }
+
+  .sidebar-footer a:hover {
+    color: var(--accent-hover);
+  }
+
+  /* ---------- Main Content ---------- */
+  .main {
+    flex: 1;
+    margin-left: var(--sidebar-width);
+    padding: 3rem 2.5rem;
+    max-width: calc(1200px - var(--sidebar-width));
+  }
+
+  section {
+    margin-bottom: 5rem;
+    padding-bottom: 0;
+  }
+
+  /* ---------- Section Head ---------- */
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .section-mark {
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid var(--accent);
+    transform: rotate(45deg) scale(0.4);
+    opacity: 0;
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s ease;
+    flex-shrink: 0;
+  }
+
+  .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .reveal.in { opacity: 1; transform: translateY(0); }
+  .reveal.in .section-mark { opacity: 1; transform: rotate(45deg) scale(1); }
+
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .section-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 1.5rem;
+  }
+
+  /* ---------- About ---------- */
+  #about p {
+    max-width: 650px;
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    line-height: 1.8;
+  }
+
+  #about p strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* ---------- Experience ---------- */
+  .job-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 1.5rem 1.75rem;
+    margin-bottom: 1.25rem;
+    transition: var(--transition);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .job-card:hover {
+    box-shadow: var(--shadow-md);
+    border-left-color: var(--cyan);
+    transform: translateX(2px);
+  }
+
+  .job-card h4 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-bottom: 0.2rem;
+    color: var(--text);
+  }
+
+  .job-card .company-info {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .job-card .duration {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--amber);
+    margin-bottom: 0.9rem;
+    display: inline-block;
+  }
+
+  .job-card ul {
+    list-style: none;
+  }
+
+  .job-card li {
+    position: relative;
+    padding-left: 1.1rem;
+    margin-bottom: 0.45rem;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .job-card li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.6em;
+    width: 5px;
+    height: 5px;
+    border-radius: 2px;
+    background: var(--accent);
+    opacity: 0.5;
+  }
+
+  /* ---------- Skills ---------- */
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+  }
+
+  .skill-category {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem 1.4rem;
+    transition: var(--transition);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .skill-category:hover {
+    box-shadow: var(--shadow-md);
+    border-color: #d4d4d4;
+  }
+
+  .skill-category h4 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.8rem;
+    font-weight: 600;
+  }
+
+  .skill-category ul {
+    list-style: none;
+  }
+
+  .skill-category li {
+    font-size: 0.85rem;
+    padding: 0.3rem 0;
+    border-bottom: 1px dashed var(--border-light);
+    color: var(--text-secondary);
+  }
+
+  .skill-category li:last-child {
+    border-bottom: none;
+  }
+
+  /* ---------- Education ---------- */
+  .edu-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 0.9rem;
+    transition: var(--transition);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .edu-item:hover {
+    box-shadow: var(--shadow-md);
+  }
+
+  .edu-item h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 0.2rem;
+    color: var(--text);
+  }
+
+  .edu-item p {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+  }
+
+  /* ---------- Languages ---------- */
+  .language-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    list-style: none;
+  }
+
+  .language-list li {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    background: var(--surface);
+    transition: var(--transition);
+  }
+
+  .language-list li:hover {
+    border-color: var(--accent);
+    color: var(--accent-hover);
+  }
+
+  .language-list li span {
+    color: var(--amber);
+    margin-left: 0.35rem;
+    font-weight: 500;
+  }
+
+  /* ---------- Portfolio ---------- */
+  .portfolio-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.25rem;
+  }
+
+  .portfolio-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: var(--transition);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .portfolio-card:hover {
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-4px);
+    border-color: #d4d4d4;
+  }
+
+  .portfolio-card-content {
+    padding: 1.25rem 1.4rem;
+  }
+
+  .portfolio-card h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: var(--text);
+  }
+
+  .portfolio-card p {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 0.75rem;
+  }
+
+  .portfolio-card a {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .portfolio-card a:hover {
+    color: var(--accent-hover);
+  }
+
+  /* ---------- Footer ---------- */
+  footer {
+    text-align: center;
+    padding: 2rem 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+
+  /* ---------- Scrollbar ---------- */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #d4d4d4; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #a3a3a3; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 900px) {
+    .layout { flex-direction: column; }
+    .sidebar {
+      position: relative;
+      width: 100%;
+      height: auto;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 1.25rem;
+    }
+    .profile { display: flex; align-items: center; gap: 1rem; margin-bottom: 0; text-align: left; }
+    .profile-photo-wrapper { width: 60px; height: 60px; margin: 0; }
+    .profile-photo { width: 60px; height: 60px; }
+    .profile h1 { font-size: 1rem; }
+    .sidebar-nav { display: flex; flex-direction: row; gap: 0.5rem; flex: none; margin-bottom: 0; }
+    .sidebar-nav a { padding: 0.4rem 0.7rem; font-size: 0.75rem; }
+    .sidebar-footer { display: none; }
+    .main { margin-left: 0; padding: 2rem 1.25rem; }
+  }
+
+  @media (max-width: 600px) {
+    .sidebar { flex-direction: column; align-items: flex-start; }
+    .sidebar-nav { flex-wrap: wrap; }
+    .skills-grid { grid-template-columns: 1fr; }
+    .portfolio-grid { grid-template-columns: 1fr; }
+    section { margin-bottom: 3.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="profile">
+      <div class="profile-photo-wrapper">
+        <img src="photo.jpg" alt="Josemar Hugo Fortes Pereira" class="profile-photo">
+      </div>
+      <h1>Josemar Hugo Fortes Pereira</h1>
+      <div class="role">Senior Backend Engineer</div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#about" class="nav-link active">About</a>
+      <a href="#experience" class="nav-link">Career</a>
+      <a href="#skills" class="nav-link">Toolbox</a>
+      <a href="#portfolio" class="nav-link">Portfolio</a>
+      <a href="#education" class="nav-link">Education</a>
+      <a href="#languages" class="nav-link">Languages</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="mailto:cv.owner@example.com">cv.owner@example.com</a>
+      <a href="tel:+31600000001">+31 600 000 001</a>
+      <a href="https://www.linkedin.com/in/josemarhugo/" target="_blank">linkedin.com/in/josemarhugo</a>
+      <a href="https://github.com/josemarhugo" target="_blank">github.com/josemarhugo</a>
+      <a href="https://jousepalas.nl/" target="_blank">jousepalas.nl</a>
+      <span style="display:block; margin-top:0.75rem;">Rotterdam, Netherlands</span>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+
+    <section id="about">
+      <div class="section-head reveal">
+        <span class="section-mark"></span>
+        <span class="eyebrow">About</span>
+      </div>
+      <p>
+        Backend Developer with <strong>over 10 years of experience</strong> delivering scalable solutions 
+        using PHP (Laravel), Node.js, and modern technologies. Proven ability to lead technical teams, 
+        drive operational efficiency, and implement robust solutions focused on performance, security, 
+        and scalability. Specialized in <strong>database optimization</strong>, <strong>asynchronous messaging</strong>, 
+        and <strong>AI integrations</strong>.
+      </p>
+    </section>
+
+    <section id="experience">
+      <div class="section-head reveal">
+        <span class="section-mark"></span>
+        <span class="eyebrow">Career</span>
+      </div>
+      <h3 class="section-title">Work Experience</h3>
+
+      <article class="job-card reveal">
+        <h4>Laravel Developer</h4>
+        <p class="company-info">Elovate · Rijswijk, Netherlands</p>
+        <span class="duration">Oct 2025 — Present</span>
+        <ul>
+          <li>Designed and implemented AI-powered workflows automating client operations</li>
+          <li>Built asynchronous processing systems using RabbitMQ for scalable task execution</li>
+          <li>Integrated AI services (LLMs and image generation) to expand platform capabilities</li>
+          <li>Identified and resolved critical system bottlenecks, improving backend stability</li>
+          <li>Developed flexible configuration systems for dynamic model selection</li>
+        </ul>
+      </article>
+
+      <article class="job-card reveal">
+        <h4>Software Developer</h4>
+        <p class="company-info">Bubty · The Hague, Netherlands</p>
+        <span class="duration">Nov 2023 — Nov 2024</span>
+        <ul>
+          <li>Developed REST APIs, Eloquent models, and services using PHP Laravel</li>
+          <li>Conducted unit testing with PHPUnit, ensuring high code quality</li>
+          <li>Integrated TextKernel to standardize 2,000+ job titles and groups</li>
+          <li>Utilized OpenAI for automated job description generation</li>
+          <li>Optimized database queries, reducing response time and memory usage</li>
+        </ul>
+      </article>
+
+      <article class="job-card reveal">
+        <h4>Application Manager</h4>
+        <p class="company-info">Bike Labyrinth · The Hague, Netherlands</p>
+        <span class="duration">Jan 2023 — Aug 2023</span>
+        <ul>
+          <li>Developed "Mijn Bike" platform using Next.js, tRPC, and Prisma</li>
+          <li>Used Google Cloud Functions for automated email systems</li>
+          <li>Led software license management and cost reduction strategies</li>
+          <li>Built custom email system using Node.js and MySQL</li>
+        </ul>
+      </article>
+
+      <article class="job-card reveal">
+        <h4>Medior Software Developer</h4>
+        <p class="company-info">Success Factory B.V. · Amsterdam, Netherlands</p>
+        <span class="duration">Sep 2020 — Dec 2022</span>
+        <ul>
+          <li>Developed TicketFactory sales platform using CakePHP</li>
+          <li>Built Pipeline social media platform with Node.js</li>
+          <li>Developed Forex Insiders financial platform</li>
+          <li>Maintained four concurrent production projects</li>
+        </ul>
+      </article>
+
+      <article class="job-card reveal">
+        <h4>Software Development Analyst</h4>
+        <p class="company-info">TIS TECH Angola · Luanda, Angola</p>
+        <span class="duration">Jun 2018 — Dec 2018</span>
+        <ul>
+          <li>Developed Android and iOS applications using C# and Xamarin</li>
+          <li>Trained in Adobe's Public Sector Revenue Management framework</li>
+          <li>Contributed to government tax payment application development</li>
+        </ul>
+      </article>
+    </section>
+
+    <section id="skills">
+      <div class="section-head reveal">
+        <span class="section-mark"></span>
+        <span class="eyebrow">Toolbox</span>
+      </div>
+      <h3 class="section-title">Technical Skills</h3>
+      <div class="skills-grid">
+        <div class="skill-category reveal">
+          <h4>Backend & Languages</h4>
+          <ul>
+            <li>PHP (Laravel, CakePHP, Symfony)</li>
+            <li>Node.js, TypeScript</li>
+            <li>REST APIs, GraphQL</li>
+            <li>Microservices Architecture</li>
+          </ul>
+        </div>
+        <div class="skill-category reveal">
+          <h4>Frontend</h4>
+          <ul>
+            <li>React, Vue.js</li>
+            <li>Next.js, Livewire</li>
+            <li>GoHugo</li>
+          </ul>
+        </div>
+        <div class="skill-category reveal">
+          <h4>Databases & Messaging</h4>
+          <ul>
+            <li>MySQL, PostgreSQL</li>
+            <li>Redis, RabbitMQ</li>
+            <li>MongoDB</li>
+          </ul>
+        </div>
+        <div class="skill-category reveal">
+          <h4>Cloud & DevOps</h4>
+          <ul>
+            <li>AWS, Google Cloud</li>
+            <li>Docker, CI/CD</li>
+            <li>Vercel, Netlify</li>
+          </ul>
+        </div>
+        <div class="skill-category reveal">
+          <h4>AI & Integration</h4>
+          <ul>
+            <li>OpenAI API</li>
+            <li>LLMs, DALL·E</li>
+            <li>TextKernel, Webhooks</li>
+          </ul>
+        </div>
+        <div class="skill-category reveal">
+          <h4>Testing & Quality</h4>
+          <ul>
+            <li>PHPUnit, Jest</li>
+            <li>TDD, Code Review</li>
+            <li>Query Optimization</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="portfolio">
+      <div class="section-head reveal">
+        <span class="section-mark"></span>
+        <span class="eyebrow">Portfolio</span>
+      </div>
+      <h3 class="section-title">Selected Projects</h3>
+      <div class="portfolio-grid">
+        <div class="portfolio-card reveal">
+          <div class="portfolio-card-content">
+            <h4>AgentsLand</h4>
+            <p>Intelligent agents that automate business workflows and decisions through advanced orchestration.</p>
+            <a href="https://agentsland.vercel.app/" target="_blank">View Project →</a>
+          </div>
+        </div>
+        <div class="portfolio-card reveal">
+          <div class="portfolio-card-content">
+            <h4>AI Pipeline Platform</h4>
+            <p>Multi-agent system executing PM → Designer → Developer → Reviewer pipeline with user-provided APIs.</p>
+            <a href="https://meusite-lemon-zeta.vercel.app/" target="_blank">View Project →</a>
+          </div>
+        </div>
+        <div class="portfolio-card reveal">
+          <div class="portfolio-card-content">
+            <h4>DëV — Digital Agency</h4>
+            <p>Custom web solutions that drive business growth through precision development.</p>
+            <a href="https://devtrema.vercel.app/" target="_blank">View Project →</a>
+          </div>
+        </div>
+        <div class="portfolio-card reveal">
+          <div class="portfolio-card-content">
+            <h4>Smart Mirabilis</h4>
+            <p>Smart home platform transforming residences into intelligent living spaces.</p>
+            <a href="https://smart-welwitschia-app.vercel.app/" target="_blank">View Project →</a>
+          </div>
+        </div>
+        <div class="portfolio-card reveal">
+          <div class="portfolio-card-content">
+            <h4>Kizomba & Semba</h4>
+            <p>Cultural platform for Angolan dance in Rotterdam with event management and community features.</p>
+            <a href="https://kizomba-ten.vercel.app/" target="_blank">View Project →</a>
+          </div>
+        </div>
+        <div class="portfolio-card reveal">
+          <div class="portfolio-card-content">
+            <h4>MrPair — Tech Support</h4>
+            <p>On-demand PC and Mac repair service platform connecting users with technicians.</p>
+            <a href="https://mrpair.vercel.app/" target="_blank">View Project →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="education">
+      <div class="section-head reveal">
+        <span class="section-mark"></span>
+        <span class="eyebrow">Education</span>
+      </div>
+      <h3 class="section-title">Academic Background</h3>
+      <div class="edu-item reveal">
+        <h4>MBA in Computer Engineering</h4>
+        <p>Universidade Federal do Estado do Rio de Janeiro (UFRJ) · 2017 · <em>Incomplete</em></p>
+      </div>
+      <div class="edu-item reveal">
+        <h4>Bachelor in Information Systems</h4>
+        <p>Universidade Estácio de Sá, Rio de Janeiro · 2016</p>
+      </div>
+    </section>
+
+    <section id="languages">
+      <div class="section-head reveal">
+        <span class="section-mark"></span>
+        <span class="eyebrow">Languages</span>
+      </div>
+      <h3 class="section-title">Communication</h3>
+      <ul class="language-list reveal">
+        <li>Portuguese <span>Native</span></li>
+        <li>Spanish <span>Fluent</span></li>
+        <li>English <span>Fluent</span></li>
+        <li>Dutch <span>A1</span></li>
+      </ul>
+    </section>
+
+    <footer>
+      <p>&copy; <span id="year"></span> Josemar Hugo Fortes Pereira · Senior Backend Engineer</p>
+    </footer>
+  </main>
+</div>
+
+<script>
+document.getElementById('year').textContent = new Date().getFullYear();
+
+/* Scroll reveal */
+(function () {
+  const targets = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  targets.forEach(t => io.observe(t));
+})();
+
+/* Active nav link */
+(function () {
+  const sections = document.querySelectorAll('main section');
+  const navLinks = document.querySelectorAll('.nav-link');
+
+  const setActive = () => {
+    let current = '';
+    sections.forEach(section => {
+      const top = section.offsetTop;
+      const height = section.clientHeight;
+      if (scrollY >= top - height / 3) {
+        current = section.getAttribute('id');
+      }
+    });
+
+    navLinks.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href').includes(current)) {
+        link.classList.add('active');
+      }
+    });
+  };
+
+  window.addEventListener('scroll', setActive);
+  setActive();
+})();
+</script>
+
+</body>
+</html>

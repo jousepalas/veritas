@@ -1,0 +1,59 @@
+{{define "head"}}<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .Title}}{{.Title}} · {{end}}Veritas</title>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232563eb'/><text x='16' y='22' font-size='17' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'>V</text></svg>">
+</head>
+<body>
+<div class="layout">
+{{if .PID}}{{template "nav" .}}{{else}}<aside class="side"><a class="brand" href="/"><span class="mark">V</span>Veritas</a>
+<div class="nav" style="margin-top:1rem"><a href="/">Perfis</a><a href="/settings">Configurações</a><a href="/help">Primeiros passos</a></div></aside>{{end}}
+<main class="main">
+{{if .Msg}}<div class="flash ok">{{.Msg}}</div>{{end}}
+{{if .Err}}<div class="flash err">{{.Err}}</div>{{end}}
+{{if not .HasLLM}}<div class="flash warn">Nenhum fornecedor de IA configurado. <a href="/settings">Adicione uma chave</a> (o Gemini tem um tier gratuito).</div>{{end}}
+{{end}}
+
+{{define "foot"}}
+</main></div>
+<script src="/static/app.js"></script>
+</body></html>{{end}}
+
+{{define "nav"}}
+<aside class="side">
+  <a class="brand" href="/"><span class="mark">V</span>Veritas</a>
+  <div class="who"><b>{{.Meta.DisplayName}}</b><small>{{if .Meta.Headline}}{{.Meta.Headline}}{{else}}perfil em criação{{end}}</small></div>
+  <nav class="nav">
+    <a href="/p/{{.PID}}" class="{{if eq .Path (printf "/p/%s" .PID)}}on{{end}}">Painel</a>
+    <div class="sec">Emprego</div>
+    <a href="/p/{{.PID}}/jobs" class="{{if eq .Path (printf "/p/%s/jobs" .PID)}}on{{end}}">Vagas</a>
+    <a href="/p/{{.PID}}/apps" class="{{if eq .Path (printf "/p/%s/apps" .PID)}}on{{end}}">Candidaturas</a>
+    <a href="/p/{{.PID}}/prefs" class="{{if eq .Path (printf "/p/%s/prefs" .PID)}}on{{end}}">Preferências</a>
+    <div class="sec">Negócio</div>
+    <a href="/p/{{.PID}}/biz" class="{{if eq .Path (printf "/p/%s/biz" .PID)}}on{{end}}">Visão geral</a>
+    {{if .BizEnabled}}
+    <a href="/p/{{.PID}}/biz/portfolio">Portfólio</a>
+    <a href="/p/{{.PID}}/biz/strategy">Estratégia & ofertas</a>
+    <a href="/p/{{.PID}}/biz/leads">Leads (CRM)</a>
+    <a href="/p/{{.PID}}/biz/research">Pesquisa</a>
+    <a href="/p/{{.PID}}/biz/reviews">Reunião semanal</a>
+    {{end}}
+    <div class="sec">Perfil</div>
+    <a href="/p/{{.PID}}/profile" class="{{if eq .Path (printf "/p/%s/profile" .PID)}}on{{end}}">Perfil mestre</a>
+    <a href="/p/{{.PID}}/onboarding/interview">Entrevista</a>
+    <a href="/p/{{.PID}}/me" class="{{if eq .Path (printf "/p/%s/me" .PID)}}on{{end}}">Contactos & cofre</a>
+    <a href="/p/{{.PID}}/fiscal" class="{{if eq .Path (printf "/p/%s/fiscal" .PID)}}on{{end}}">Fiscal</a>
+    <div class="sec">Sistema</div>
+    <a href="/settings">Configurações</a>
+    <a href="/help">Primeiros passos</a>
+    <a href="/">Trocar de perfil</a>
+  </nav>
+</aside>
+{{end}}
+
+{{define "claimbadge"}}<span class="badge b-{{.Status}}">{{claimlabel .Status}}</span>{{if .Note}} <span>{{.Note}}</span>{{end}}{{if .Refs}} <span>↳ {{join .Refs ", "}}</span>{{end}}{{end}}
+
+{{define "tags"}}{{range .}}<span class="tag {{.Level}}">{{.Text}}</span>{{end}}{{end}}

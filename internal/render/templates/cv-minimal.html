@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{.Name}} — CV</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 16mm 16mm 16mm 16mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; color: #171717; font-size: 10pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { max-width: 178mm; margin: 0 auto; }
+  header { border-bottom: 2px solid #2563eb; padding-bottom: 8px; margin-bottom: 12px; }
+  h1 { font-size: 21pt; font-weight: 700; letter-spacing: -0.02em; }
+  .headline { font-size: 11.5pt; color: #2563eb; font-weight: 600; margin-top: 1px; }
+  .contact { margin-top: 6px; font-size: 9pt; color: #525252; }
+  .contact span + span::before { content: " · "; color: #a3a3a3; }
+  h2 { break-after: avoid; page-break-after: avoid; }
+  h2 { font-size: 10.5pt; text-transform: uppercase; letter-spacing: 0.08em; color: #2563eb; font-weight: 700; margin: 14px 0 6px; }
+  p.summary { color: #262626; }
+  .job { margin-bottom: 9px; break-inside: avoid; }
+  .job-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .job-title { font-weight: 600; font-size: 10.5pt; }
+  .job-meta { color: #525252; font-size: 9.5pt; }
+  .period { color: #525252; font-size: 9pt; white-space: nowrap; }
+  ul { margin: 3px 0 0 15px; }
+  li { margin-bottom: 2px; }
+  .proj { margin-bottom: 6px; break-inside: avoid; }
+  .proj b { font-weight: 600; }
+  .muted { color: #737373; font-size: 9pt; }
+  .skills p { margin-bottom: 2px; }
+  .skills b { font-weight: 600; }
+  .two { display: flex; gap: 24px; }
+  .two > div { flex: 1; }
+</style>
+</head>
+<body><div class="page">
+<header>
+  <h1>{{.Name}}</h1>
+  {{if .Headline}}<div class="headline">{{.Headline}}</div>{{end}}
+  <div class="contact">
+    {{if .Location}}<span>{{.Location}}</span>{{end}}
+    {{if .Email}}<span>{{.Email}}</span>{{end}}
+    {{if .Phone}}<span>{{.Phone}}</span>{{end}}
+    {{if .LinkedIn}}<span>{{host .LinkedIn}}</span>{{end}}
+    {{if .GitHub}}<span>{{host .GitHub}}</span>{{end}}
+    {{if .Website}}<span>{{host .Website}}</span>{{end}}
+    {{if .Age}}<span>Age {{.Age}}</span>{{end}}
+  </div>
+</header>
+
+{{if .Summary}}<h2>Profile</h2><p class="summary">{{range .Summary}}{{.}} {{end}}</p>{{end}}
+
+{{if .Experiences}}<h2>Experience</h2>
+{{range .Experiences}}<div class="job">
+  <div class="job-head"><div><span class="job-title">{{.Title}}</span> <span class="job-meta">— {{.Company}}{{if .Place}}, {{.Place}}{{end}}</span></div><div class="period">{{.Period}}</div></div>
+  {{if .Bullets}}<ul>{{range .Bullets}}<li>{{.}}</li>{{end}}</ul>{{end}}
+</div>{{end}}{{end}}
+
+{{if .Projects}}<h2>Selected Projects</h2>
+{{range .Projects}}<div class="proj"><b>{{.Name}}</b>{{if .URL}} <span class="muted">· {{host .URL}}</span>{{end}} — {{range .Lines}}{{.}} {{end}}{{if .Stack}}<span class="muted">({{join .Stack ", "}})</span>{{end}}</div>{{end}}{{end}}
+
+{{if .SkillGroups}}<h2>Skills</h2><div class="skills">{{range .SkillGroups}}<p><b>{{.Category}}:</b> {{join .Skills ", "}}</p>{{end}}</div>{{end}}
+
+<div class="two">
+{{if .Education}}<div><h2>Education</h2>{{range .Education}}<p><b>{{.Degree}}</b><br><span class="muted">{{.Institution}}{{if .Year}} · {{.Year}}{{end}}{{if eq .Status "incomplete"}} · Not completed{{end}}{{if eq .Status "in progress"}} · In progress{{end}}</span></p>{{end}}
+{{if .Certifications}}{{range .Certifications}}<p><b>{{.Name}}</b> <span class="muted">{{.Issuer}} {{.Date}}</span></p>{{end}}{{end}}</div>{{end}}
+{{if .Languages}}<div><h2>Languages</h2>{{range .Languages}}<p>{{.Name}} — <span class="muted">{{.Level}}</span></p>{{end}}</div>{{end}}
+</div>
+</div></body></html>

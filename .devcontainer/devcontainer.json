@@ -1,0 +1,14 @@
+{
+  "name": "Veritas",
+  "build": { "dockerfile": "Dockerfile", "context": ".." },
+  "containerEnv": {
+    "VERITAS_ADDR": "0.0.0.0:8080",
+    "VERITAS_DATA": "${containerWorkspaceFolder}/data",
+    "VERITAS_BASE_URL": "http://localhost:8080",
+    "VERITAS_CHROME": "/usr/bin/chromium"
+  },
+  "forwardPorts": [8080],
+  "portsAttributes": { "8080": { "label": "Veritas", "onAutoForward": "openBrowser" } },
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "customizations": { "vscode": { "extensions": ["golang.go"] } }
+}

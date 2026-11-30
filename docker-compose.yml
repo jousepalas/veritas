@@ -1,0 +1,31 @@
+# Alternativa ao VS Code: `docker compose up --build` e abra http://localhost:8080
+# Com Ollama local: `docker compose --profile ollama up --build`
+#   e em Configurações → IA → Ollama use a URL base http://ollama:11434/v1
+services:
+  veritas:
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    working_dir: /app
+    command: sh -c "go build -o /usr/local/bin/veritas . && veritas"
+    environment:
+      VERITAS_DATA: /app/data
+      VERITAS_BASE_URL: http://localhost:8080
+    volumes:
+      - .:/app
+      - gocache:/root/.cache/go-build
+    ports:
+      - "127.0.0.1:8080:8080"   # só acessível a partir desta máquina
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama
+    profiles: ["ollama"]
+    volumes:
+      - ollama:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+
+volumes:
+  gocache:
+  ollama:

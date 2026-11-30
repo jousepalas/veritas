@@ -1,0 +1,52 @@
+{{define "fiscal"}}{{template "head" .}}
+<h1>Enquadramento fiscal e contratual</h1>
+<div class="flash warn">⚠️ Informação de orientação, não aconselhamento fiscal. As regras mudam todos os anos — confirme sempre com um contabilista. Os números de registo ficam no cofre e nunca são enviados à IA.</div>
+{{if .ReviewDue}}<div class="flash warn">A ficha foi verificada antes de {{.Year}}. Reveja a base de regras e gere uma nova versão.</div>{{end}}
+<div class="grid2">
+<form method="post" action="/p/{{.PID}}/fiscal" class="card">
+<h3 style="margin-top:0">A sua situação</h3>
+<label>Residência fiscal (ISO-2)</label><input type="text" name="residence" value="{{.S.Residence}}" placeholder="NL" class="num">
+<label>Atua como</label>
+<label class="check"><input type="checkbox" name="statuses" value="employee" {{if has .S.Statuses "employee"}}checked{{end}}> Empregado (pessoa física com contrato)</label>
+<label class="check"><input type="checkbox" name="statuses" value="self_employed" {{if has .S.Statuses "self_employed"}}checked{{end}}> Autónomo / prestador de serviços</label>
+<label>Registos de autónomo</label>
+{{range .RegKeys}}<label class="check"><input type="checkbox" name="registrations" value="{{.}}" {{if has $.S.Registrations .}}checked{{end}}> {{regname .}}</label>{{end}}
+<label>Restrições a ter em conta</label>
+{{range .RestrKeys}}<label class="check"><input type="checkbox" name="restrictions" value="{{.}}" {{if has $.S.Restrictions .}}checked{{end}}> {{restrname .}}</label>{{end}}
+<label>Notas (opcional)</label><textarea name="notes">{{.S.Notes}}</textarea>
+<h3>Para estimativas de líquido</h3>
+<p class="help">Peça ao seu contabilista a taxa efetiva aproximada (impostos + contribuições sobre o bruto). Sem isto, o sistema não estima o líquido — não usamos taxas inventadas.</p>
+<div class="grid2"><div><label>Taxa efetiva como empregado (%)</label><input type="text" name="rate_employee" value="{{if mapget .S.EffectiveRates "employee"}}{{num (mul100 (mapget .S.EffectiveRates "employee"))}}{{end}}" class="num"></div>
+<div><label>Taxa efetiva como autónomo (%)</label><input type="text" name="rate_self_employed" value="{{if mapget .S.EffectiveRates "self_employed"}}{{num (mul100 (mapget .S.EffectiveRates "self_employed"))}}{{end}}" class="num"></div></div>
+<div class="grid3"><div><label>Horas faturáveis/ano</label><input type="number" name="billable_hours" value="{{if .S.BillableHours}}{{num .S.BillableHours}}{{else}}1400{{end}}" class="num"></div>
+<div><label>Extras do empregado (%)</label><input type="number" name="extras_pct" value="{{if .S.ExtrasPct}}{{num (mul100 .S.ExtrasPct)}}{{else}}30{{end}}" class="num"><div class="help">férias, reforma, seguros, dias sem faturar</div></div>
+<div><label>Custos do negócio/ano (€)</label><input type="number" name="costs_year" value="{{num .S.CostsYearEUR}}" class="num"></div></div>
+<div style="margin-top:.8rem"><button class="primary">Guardar situação</button></div>
+</form>
+
+<div>
+<div class="card">
+<h3 style="margin-top:0">Calculadora de equivalência</h3>
+<form method="get" class="row"><label style="margin:0">Salário bruto anual como empregado (€)</label><input type="number" name="gross" value="{{if .Gross}}{{num .Gross}}{{end}}" class="num"><button class="sm">Calcular</button></form>
+{{if .Eq}}<div class="stat" style="margin-top:.6rem">€{{num .Eq}}/h<small>tarifa como autónomo para igualar</small></div><p class="small muted">{{.EqText}}</p>{{end}}
+</div>
+<div class="card">
+<div class="row between"><h3 style="margin:0">Ficha de enquadramento</h3>
+<form method="post" action="/p/{{.PID}}/fiscal/ficha"><button class="sm primary">{{if .F.Fichas}}Gerar nova versão{{else}}Gerar ficha{{end}}</button></form></div>
+{{with .F.Fichas}}{{$f := index . 0}}
+<p class="small muted">Versão {{$f.Version}} · {{date $f.CreatedAt}} · verificada em {{$f.VerifiedYear}} {{if $f.Confirmed}}<span class="tag ok">confirmada</span>{{end}}</p>
+<div class="md">{{md $f.Text}}</div>
+<details><summary class="small">Editar e confirmar</summary>
+<form method="post" action="/p/{{$.PID}}/fiscal/ficha/confirm"><textarea name="text" class="big">{{$f.Text}}</textarea><button class="sm">Confirmar ficha</button></form></details>
+{{else}}<p class="small muted">Indique a situação e gere a ficha. Ela fica guardada com versões e é revista todos os anos.</p>{{end}}
+</div>
+<div class="card">
+<h3 style="margin-top:0">Base de regras</h3>
+<p class="small">{{range .RulesList}}<a href="?rules={{.}}">{{upper .}}</a> · {{end}}</p>
+{{if .RulesCC}}<form method="post" action="/p/{{.PID}}/fiscal/rules/{{.RulesCC}}"><textarea name="text" class="code" style="min-height:260px">{{.RulesText}}</textarea>
+<button class="sm">Guardar cópia local atualizada</button></form>
+<p class="help">Ao rever anualmente, atualize a linha “Última revisão: AAAA-MM” e o conteúdo a partir das fontes oficiais.</p>{{end}}
+</div>
+</div>
+</div>
+{{template "foot" .}}{{end}}

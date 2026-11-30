@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{.Name}} — CV</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 11mm 0 10mm 0; }
+  @page :first { margin-top: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --text:#171717; --text2:#525252; --muted:#737373; --border:#e5e5e5; --accent:#3b82f6; --accent2:#2563eb; --dim:rgba(59,130,246,.08); --amber:#b45309; }
+  html { background: linear-gradient(to right, #fafafa 0, #fafafa 66mm, #e5e5e5 66mm, #e5e5e5 calc(66mm + 1px), #fff calc(66mm + 1px)); }
+  body { font-family: 'Inter', Arial, sans-serif; color: var(--text); font-size: 9.6pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .layout { display: flex; }
+  aside { width: 66mm; padding: 13mm 7mm 6mm 9mm; }
+  main { flex: 1; padding: 13mm 12mm 4mm 10mm; }
+  .photo { width: 30mm; height: 30mm; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 5mm; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--accent); }
+  h1 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 16pt; line-height: 1.15; letter-spacing: -0.02em; text-align: center; }
+  .role { text-align: center; color: var(--text2); font-size: 9pt; margin-top: 2px; }
+  .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 7.4pt; letter-spacing: .16em; text-transform: uppercase; color: var(--accent2); font-weight: 600; margin: 7mm 0 2.5mm; display: flex; align-items: center; gap: 6px; }
+  .eyebrow { break-after: avoid; page-break-after: avoid; }
+  .eyebrow::before { content: ''; width: 6px; height: 6px; border: 1.5px solid var(--accent); transform: rotate(45deg); }
+  .contact p { font-size: 8.4pt; color: var(--text2); word-break: break-word; margin-bottom: 1.5mm; }
+  .skillcat { margin-bottom: 3mm; }
+  .skillcat h4 { font-family: 'JetBrains Mono', monospace; font-size: 7pt; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 1mm; font-weight: 500; }
+  .skillcat p { font-size: 8.6pt; color: var(--text); }
+  .langs span { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 7.6pt; border: 1px solid var(--border); border-radius: 999px; padding: 1mm 2.6mm; margin: 0 1mm 1.5mm 0; background: #fff; }
+  .langs em { color: var(--amber); font-style: normal; margin-left: 2px; }
+  main .eyebrow:first-child { margin-top: 0; }
+  .about { color: var(--text2); font-size: 9.8pt; }
+  .job { border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 6px; padding: 2.4mm 3.6mm; margin-bottom: 2.6mm; break-inside: avoid; background: #fff; }
+  .job h4 { font-size: 10.4pt; font-weight: 600; }
+  .job .co { color: var(--text2); font-size: 8.8pt; }
+  .job .dur { font-family: 'JetBrains Mono', monospace; font-size: 7.6pt; color: var(--amber); }
+  .job ul { list-style: none; margin-top: 1.5mm; }
+  .job li { position: relative; padding-left: 3.6mm; margin-bottom: 1mm; color: #333; font-size: 9pt; }
+  .job li::before { content: ''; position: absolute; left: 0; top: .62em; width: 4px; height: 4px; border-radius: 1px; background: var(--accent); opacity: .6; }
+  .projs { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm; }
+  .proj { border: 1px solid var(--border); border-radius: 6px; padding: 2.5mm 3mm; break-inside: avoid; }
+  .proj h5 { font-size: 9.4pt; font-weight: 600; }
+  .proj p { font-size: 8.4pt; color: var(--text2); }
+  .proj .u { font-family: 'JetBrains Mono', monospace; font-size: 7.2pt; color: var(--accent2); }
+  .edu p { margin-bottom: 1.5mm; }
+  .edu b { font-weight: 600; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body><div class="layout">
+<aside>
+  {{if .Photo}}<img class="photo" src="{{.Photo}}" alt="">{{end}}
+  <h1>{{.Name}}</h1>
+  {{if .Headline}}<div class="role">{{.Headline}}</div>{{end}}
+  <div class="eyebrow">Contact</div>
+  <div class="contact">
+    {{if .Email}}<p>{{.Email}}</p>{{end}}
+    {{if .Phone}}<p>{{.Phone}}</p>{{end}}
+    {{if .LinkedIn}}<p>{{host .LinkedIn}}</p>{{end}}
+    {{if .GitHub}}<p>{{host .GitHub}}</p>{{end}}
+    {{if .Website}}<p>{{host .Website}}</p>{{end}}
+    {{if .Location}}<p>{{.Location}}</p>{{end}}
+    {{if .Age}}<p>Age {{.Age}}</p>{{end}}
+  </div>
+  {{if .SkillGroups}}<div class="eyebrow">Toolbox</div>
+  {{range .SkillGroups}}<div class="skillcat"><h4>{{.Category}}</h4><p>{{join .Skills " · "}}</p></div>{{end}}{{end}}
+  {{if .Languages}}<div class="eyebrow">Languages</div><div class="langs">{{range .Languages}}<span>{{.Name}}<em>{{.Level}}</em></span>{{end}}</div>{{end}}
+</aside>
+<main>
+  {{if .Summary}}<div class="eyebrow">About</div><p class="about">{{range .Summary}}{{.}} {{end}}</p>{{end}}
+  {{if .Experiences}}<div class="eyebrow">Career</div>
+  {{range .Experiences}}<div class="job"><h4>{{.Title}}</h4><div class="co">{{.Company}}{{if .Place}} · {{.Place}}{{end}}</div><div class="dur">{{.Period}}</div>
+    {{if .Bullets}}<ul>{{range .Bullets}}<li>{{.}}</li>{{end}}</ul>{{end}}</div>{{end}}{{end}}
+  {{if .Projects}}<div class="eyebrow">Portfolio</div><div class="projs">
+  {{range .Projects}}<div class="proj"><h5>{{.Name}}</h5>{{if .URL}}<div class="u">{{host .URL}}</div>{{end}}<p>{{range .Lines}}{{.}} {{end}}</p>{{if .Stack}}<p class="muted">{{join .Stack " · "}}</p>{{end}}</div>{{end}}</div>{{end}}
+  {{if .Education}}<div class="eyebrow">Education</div><div class="edu">
+  {{range .Education}}<p><b>{{.Degree}}</b><br><span class="muted">{{.Institution}}{{if .Year}} · {{.Year}}{{end}}{{if eq .Status "incomplete"}} · Not completed{{end}}{{if eq .Status "in progress"}} · In progress{{end}}</span></p>{{end}}
+  {{range .Certifications}}<p><b>{{.Name}}</b> <span class="muted">{{.Issuer}} {{.Date}}</span></p>{{end}}</div>{{end}}
+</main>
+</div></body></html>

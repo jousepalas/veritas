@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{.Name}} — CV</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 15mm 15mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', Arial, sans-serif; color: #111827; font-size: 10pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 10px; }
+  h1 { font-size: 24pt; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+  .headline { font-size: 12pt; font-weight: 600; color: #0f766e; margin-top: 3px; }
+  .contact { text-align: right; font-size: 8.8pt; color: #4b5563; line-height: 1.5; }
+  .impact { background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 9px 12px; margin: 8px 0 4px; }
+  .impact h2 { margin-top: 0; }
+  .impact ul { list-style: none; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 16px; }
+  .impact li { padding-left: 14px; position: relative; font-weight: 500; }
+  .impact li::before { content: '▲'; position: absolute; left: 0; color: #0d9488; font-size: 7pt; top: 2px; }
+  h2 { break-after: avoid; page-break-after: avoid; }
+  h2 { font-size: 10pt; text-transform: uppercase; letter-spacing: 0.09em; color: #0f766e; font-weight: 700; margin: 13px 0 5px; border-bottom: 1px solid #e5e7eb; padding-bottom: 3px; }
+  .job { margin-bottom: 8px; break-inside: avoid; }
+  .job-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .job-title { font-weight: 700; }
+  .co { color: #374151; }
+  .period { color: #6b7280; font-size: 9pt; white-space: nowrap; }
+  ul { margin: 2px 0 0 15px; }
+  li { margin-bottom: 2px; }
+  .muted { color: #6b7280; font-size: 9pt; }
+  .row { display: flex; gap: 22px; }
+  .row > div { flex: 1; }
+  .proj { margin-bottom: 5px; break-inside: avoid; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>{{.Name}}</h1>{{if .Headline}}<div class="headline">{{.Headline}}</div>{{end}}</div>
+  <div class="contact">
+    {{if .Location}}{{.Location}}<br>{{end}}{{if .Email}}{{.Email}}<br>{{end}}{{if .Phone}}{{.Phone}}<br>{{end}}
+    {{if .LinkedIn}}{{host .LinkedIn}}<br>{{end}}{{if .GitHub}}{{host .GitHub}}<br>{{end}}{{if .Website}}{{host .Website}}<br>{{end}}{{if .Age}}Age {{.Age}}{{end}}
+  </div>
+</header>
+{{if .Summary}}<p>{{range .Summary}}{{.}} {{end}}</p>{{end}}
+{{if .Highlights}}<div class="impact"><h2>Key achievements</h2><ul>{{range .Highlights}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+{{if .Experiences}}<h2>Experience</h2>
+{{range .Experiences}}<div class="job"><div class="job-head"><div><span class="job-title">{{.Title}}</span> · <span class="co">{{.Company}}{{if .Place}}, {{.Place}}{{end}}</span></div><div class="period">{{.Period}}</div></div>
+{{if .Bullets}}<ul>{{range .Bullets}}<li>{{.}}</li>{{end}}</ul>{{end}}</div>{{end}}{{end}}
+{{if .Projects}}<h2>Projects</h2>{{range .Projects}}<div class="proj"><b>{{.Name}}</b>{{if .URL}} <span class="muted">{{host .URL}}</span>{{end}} — {{range .Lines}}{{.}} {{end}}</div>{{end}}{{end}}
+{{if .SkillGroups}}<h2>Skills</h2>{{range .SkillGroups}}<p><b>{{.Category}}:</b> {{join .Skills ", "}}</p>{{end}}{{end}}
+<div class="row">
+{{if .Education}}<div><h2>Education</h2>{{range .Education}}<p><b>{{.Degree}}</b> <span class="muted">— {{.Institution}}{{if .Year}}, {{.Year}}{{end}}{{if eq .Status "incomplete"}} (not completed){{end}}</span></p>{{end}}{{range .Certifications}}<p><b>{{.Name}}</b> <span class="muted">{{.Issuer}}</span></p>{{end}}</div>{{end}}
+{{if .Languages}}<div><h2>Languages</h2><p>{{range $i, $l := .Languages}}{{if $i}} · {{end}}{{$l.Name}} ({{$l.Level}}){{end}}</p></div>{{end}}
+</div>
+</body></html>

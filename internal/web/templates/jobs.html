@@ -1,0 +1,140 @@
+{{define "jobcard"}}{{$pid := .PID}}{{with .J}}
+<div class="card">
+<div class="job">
+  <div>{{if .Score}}<div class="score {{scorecls .Score.Total}}">{{num .Score.Total}}</div>{{else}}<div class="score none">pré<br>{{num .PreScore}}</div>{{end}}</div>
+  <div>
+    <div class="jt"><a href="/p/{{$pid}}/jobs/{{.ID}}">{{.Title}}</a> {{if $.IsNew}}<span class="tag new">novo</span>{{end}}</div>
+    <div class="meta">{{if .Company}}{{.Company}} · {{end}}{{if .Location}}{{.Location}}{{else}}{{country .Country}}{{end}} · {{.Source}}{{if .AltSources}} (+{{len .AltSources}}){{end}}{{if not .PostedAt.IsZero}} · {{ago .PostedAt}}{{end}}</div>
+    {{if .Analysis}}<p class="small" style="margin:.35rem 0">{{.Analysis.Summary}}</p>{{end}}
+    {{if .Score}}<div class="breakdown"><span>stack <b>{{.Score.Stack}}</b></span><span>salário <b>{{.Score.Salary}}</b></span><span>remoto <b>{{.Score.Remote}}</b></span><span>país <b>{{.Score.Country}}</b></span><span>empresa <b>{{.Score.Company}}</b></span></div>
+    <div class="small muted" style="margin-top:.25rem">{{range .Score.Notes}}{{.}} · {{end}}{{if .Score.Net}}{{.Score.Net}}{{end}}</div>{{end}}
+    <div class="tags">{{if .JobType}}<span class="tag">{{.JobType}}</span>{{end}}{{template "tags" .Tags}}{{range .FilterReasons}}<span class="tag bad">⛔ {{.}}</span>{{end}}</div>
+  </div>
+  <div class="actions">
+    {{if $.App}}<a class="btn sm primary" href="/p/{{$pid}}/apps/{{$.App.ID}}">Ver candidatura</a>
+    {{else if or (eq .Status "new") (eq .Status "saved")}}
+    <form method="post" action="/p/{{$pid}}/jobs/{{.ID}}/status"><input type="hidden" name="status" value="approved"><button class="sm primary" style="width:100%">✓ Aprovar</button></form>
+    {{end}}
+    {{if ne .Status "rejected"}}<form method="post" action="/p/{{$pid}}/jobs/{{.ID}}/status" class="row" style="gap:.2rem"><input type="hidden" name="status" value="rejected"><select name="reason"><option value="">Rejeitar: motivo…</option>{{range $.Reasons}}<option>{{.}}</option>{{end}}</select><button class="sm danger">✗</button></form>{{end}}
+    {{if eq .Status "new"}}<form method="post" action="/p/{{$pid}}/jobs/{{.ID}}/status"><input type="hidden" name="status" value="saved"><button class="sm" style="width:100%">Guardar para depois</button></form>{{end}}
+    {{if ne .Status "new"}}<form method="post" action="/p/{{$pid}}/jobs/{{.ID}}/status"><input type="hidden" name="status" value="new"><button class="sm" style="width:100%">Repor na lista</button></form>{{end}}
+    {{if .URL}}<a class="btn sm" href="{{.URL}}" target="_blank" rel="noopener">Abrir anúncio ↗</a>{{end}}
+  </div>
+</div>
+</div>
+{{end}}{{end}}
+
+{{define "jobs"}}{{template "head" .}}
+<div class="top"><div><h1>Vagas</h1><p class="sub">Última procura {{ago .LastRun}}. Aprove para gerar CV e carta; nada é enviado sem si.</p></div>
+<div class="row"><a class="btn" href="/p/{{.PID}}/jobs/add">+ Vaga manual</a>
+{{if .IsRunning}}<a class="btn primary" href="/t/{{.Running}}"><span class="spinner"></span> A procurar…</a>{{else}}<form method="post" action="/p/{{.PID}}/jobs/discover"><button class="primary">🔎 Procurar agora</button></form>{{end}}</div></div>
+
+{{if .Sugg}}<div class="flash warn">{{range .Sugg}}Rejeitou várias vagas de <b>{{.}}</b>. <form class="inline" method="post" action="/p/{{$.PID}}/prefs/quick"><input type="hidden" name="company" value="{{.}}"><input type="hidden" name="val" value="-1"><button class="sm">Passar a evitar</button></form> <form class="inline" method="post" action="/p/{{$.PID}}/prefs/quick"><input type="hidden" name="dismiss" value="company:{{.}}"><button class="sm">Ignorar</button></form><br>{{end}}</div>{{end}}
+
+<div class="tabs">{{range .Groups}}{{if .Enabled}}<a href="?g={{.Key}}&view={{$.View}}" class="{{if eq $.Cur .Key}}on{{end}}">{{.Name}} <span class="pill">{{index $.Counts .Key}}</span></a>{{end}}{{end}}<a href="?g=*&view={{.View}}" class="{{if eq .Cur "*"}}on{{end}}">Todas</a></div>
+<div class="subtabs">
+  {{range $v := (split "new|saved|approved|filtered|rejected|all")}}<a href="?g={{$.Cur}}&view={{$v}}" class="{{if eq $.View $v}}on{{end}}">{{index (dict "new" "Para triar" "saved" "Guardadas" "approved" "Aprovadas" "filtered" "Excluídas pelos filtros" "rejected" "Rejeitadas" "all" "Todas") $v}}</a>{{end}}
+</div>
+
+{{if eq .View "new"}}<p class="small muted">A mostrar {{len .List}} de {{.Cfg.PerGroup}} no máximo{{if ne .Cur "*"}} em {{.GroupName}}{{end}}.
+{{if .Hidden}} {{.Hidden}} vagas abaixo do limiar ou ainda não analisadas — <a href="?g={{.Cur}}&view=new&all=1">mostrar todas</a>.{{end}}
+{{if .Unanalyzed}} <form class="inline" method="post" action="/p/{{.PID}}/jobs/discover"><button class="sm">Analisar mais ({{.Unanalyzed}} por analisar)</button></form>{{end}}</p>
+{{if lt (len .List) .Cfg.PerGroup}}{{if not .ShowAll}}<p class="small" style="color:var(--amber)">Só {{len .List}} de {{.Cfg.PerGroup}} vagas qualificadas neste grupo hoje — não enchemos a lista com vagas fracas.</p>{{end}}{{end}}{{end}}
+
+{{range .List}}{{template "jobcard" (dict "PID" $.PID "J" .Job "IsNew" .IsNew "App" .App "Reasons" $.Reasons)}}{{else}}
+<div class="empty">Nada aqui ainda. {{if eq .View "new"}}Clique em “Procurar agora”, ou confirme as fontes e palavras-chave em <a href="/p/{{.PID}}/prefs">Preferências</a>.{{end}}</div>{{end}}
+
+{{if .RunLog}}<details><summary class="small">Relatório da última procura</summary><div class="log">{{lines .RunLog}}</div></details>{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "addjob"}}{{template "head" .}}
+<h1>Adicionar {{if eq .Kind "project"}}projeto/oportunidade{{else}}vaga{{end}} manualmente</h1>
+<p class="sub">Para vagas vistas no LinkedIn, numa rede social ou enviadas por alguém. Cole o texto (o mais fiável) ou o link.</p>
+<form method="post" action="/p/{{.PID}}/jobs/add" class="card">
+  <input type="hidden" name="kind" value="{{if .Kind}}{{.Kind}}{{else}}job{{end}}">
+  <div class="grid3"><div><label>Título</label><input type="text" name="title"></div><div><label>Empresa</label><input type="text" name="company"></div><div><label>Localização</label><input type="text" name="location" placeholder="Amsterdam, Netherlands / Remote EU"></div></div>
+  <label>Link</label><input type="url" name="url">
+  <label>Texto do anúncio</label><textarea name="text" class="big"></textarea>
+  <div style="margin-top:.8rem"><button class="primary">Adicionar e analisar</button></div>
+</form>
+{{template "foot" .}}{{end}}
+
+{{define "job"}}{{template "head" .}}
+<p><a href="/p/{{.PID}}/jobs?g={{.J.Group}}">← Vagas</a></p>
+{{template "jobcard" (dict "PID" .PID "J" .J "IsNew" false "App" .App "Reasons" .Reasons)}}
+<div class="row">
+  <form method="post" action="/p/{{.PID}}/jobs/{{.J.ID}}/analyze"><button class="sm">{{if .J.Analysis}}Reanalisar com IA{{else}}Analisar com IA{{end}}</button></form>
+  {{if .J.Analysis}}<a class="btn sm" href="/p/{{.PID}}/jobs/{{.J.ID}}/generate?edit=1">Gerar CV com opções…</a>{{end}}
+  <form method="post" action="/p/{{.PID}}/jobs/{{.J.ID}}/lead"><button class="sm">Tratar como lead de negócio (CRM)</button></form>
+</div>
+{{with .J.Analysis}}
+<div class="grid2" style="margin-top:1rem">
+<div class="card"><h3 style="margin-top:0">Análise</h3>
+<dl class="kv">
+  <dt>País / cidade</dt><dd>{{country .CountryCode}} {{.City}}</dd>
+  <dt>Modelo</dt><dd>{{.RemoteModel}}{{if .RemoteRestriction}} ({{.RemoteRestriction}}){{end}}</dd>
+  <dt>Tipo / contrato</dt><dd>{{.JobType}} / {{.ContractType}}</dd>
+  <dt>Senioridade</dt><dd>{{.Seniority}}</dd>
+  <dt>Empresa</dt><dd>{{.CompanyType}}</dd>
+  <dt>Visto</dt><dd>{{.VisaSponsorship}}{{if .WorkAuthRequired}} — {{.WorkAuthRequired}}{{end}}</dd>
+  <dt>Salário</dt><dd>{{if .Salary.Max}}{{num .Salary.Min}}–{{num .Salary.Max}} {{.Salary.Currency}}/{{.Salary.Period}}{{else}}não indicado{{end}}</dd>
+  <dt>Idiomas</dt><dd>{{range .Languages}}{{.Language}} {{.Level}}{{if .Required}} (obrigatório){{end}}; {{end}}</dd>
+  {{if .ApplyEmail}}<dt>Candidatura por email</dt><dd>{{.ApplyEmail}} <span class="tag warn">extraído do anúncio — confirme</span></dd>{{end}}
+  {{if .DurationWeeks}}<dt>Duração</dt><dd>{{.DurationWeeks}} semanas{{if .HoursPerWeek}}, {{.HoursPerWeek}} h/semana{{end}}</dd>{{end}}
+</dl></div>
+<div class="card"><h3 style="margin-top:0">Encaixe com o perfil</h3>
+<p>{{.MatchNotes}}</p>
+<p class="small"><b>Tem:</b> {{join .Matched ", "}}</p>
+<p class="small"><b>Falta:</b> {{join .Missing ", "}}</p>
+<p class="small"><b>Obrigatório:</b> {{join .MustHave ", "}}</p>
+<p class="small"><b>Desejável:</b> {{join .NiceToHave ", "}}</p>
+{{if .FalseFreelance}}<p class="small" style="color:var(--amber)"><b>Sinais de falso freelance:</b> {{join .FalseFreelance "; "}}</p>{{end}}
+</div>
+</div>{{end}}
+<h2>Anúncio</h2>
+<div class="card"><div style="white-space:pre-wrap" class="small">{{.J.Description}}</div></div>
+{{template "foot" .}}{{end}}
+
+{{define "genfields1"}}
+<div class="grid3">
+  <div><label>Template</label><select name="template">{{range .Templates}}<option value="{{.}}" {{if eq $.G.Template .}}selected{{end}}>{{tplname .}}</option>{{end}}</select>
+  <div class="help">Modern Minimal = 1 coluna, o mais seguro para ATS. Hybrid Sidebar = o seu design, 2 colunas, para emails a pessoas. Impact-First = conquistas no topo. Uma versão ATS é sempre gerada em paralelo.</div></div>
+  <div><label>Inglês</label><select name="variant"><option value="intl" {{if eq .G.Variant "intl"}}selected{{end}}>Internacional/britânico</option><option value="us" {{if eq .G.Variant "us"}}selected{{end}}>Americano</option></select></div>
+  <div><label>Formato</label><select name="format"><option value="cv" {{if eq .G.Format "cv"}}selected{{end}}>CV completo</option><option value="gig" {{if eq .G.Format "gig"}}selected{{end}}>Curto (gig/temporário)</option></select>
+  <label>Páginas</label><select name="pages"><option value="1" {{if eq .G.Pages 1}}selected{{end}}>1</option><option value="2" {{if eq .G.Pages 2}}selected{{end}}>2</option></select></div>
+</div>{{end}}
+{{define "genfields2"}}
+<div class="grid3">
+  <div><label>Tom do CV</label><select name="tone"><option value="technical" {{if eq .G.ToneCV "technical"}}selected{{end}}>Técnico — stack e arquitetura</option><option value="strategic" {{if eq .G.ToneCV "strategic"}}selected{{end}}>Estratégico — impacto no negócio</option><option value="leadership" {{if eq .G.ToneCV "leadership"}}selected{{end}}>Liderança — só com fatos que a mostrem</option></select></div>
+  <div><label>Destacar (opcional)</label>{{range .Prof.Experiences}}{{if not .Hidden}}<label class="check small"><input type="checkbox" name="emphasis" value="{{.ID}}"> {{.Title}} @ {{.Company}}</label>{{end}}{{end}}
+  {{range .Prof.Projects}}<label class="check small"><input type="checkbox" name="emphasis" value="{{.ID}}"> Projeto {{.Name}}</label>{{end}}</div>
+  <div><label class="check"><input type="checkbox" name="show_age" {{if .G.ShowAge}}checked{{end}}> Mostrar idade</label><label class="check"><input type="checkbox" name="show_photo" {{if .G.ShowPhoto}}checked{{end}} {{if not .Photo}}disabled{{end}}> Mostrar foto {{if not .Photo}}<span class="muted small">(sem foto)</span>{{end}}</label></div>
+</div>{{end}}
+{{define "genfields3"}}
+<div class="grid3">
+  <div><label class="check"><input type="checkbox" name="with_letter" {{if .G.WithLetter}}checked{{end}}> Gerar {{if eq .G.Format "gig"}}proposta curta{{else}}carta de apresentação{{end}}</label></div>
+  <div><label>Tom da carta</label><select name="letter_tone"><option value="direct" {{if eq .G.LetterTone "direct"}}selected{{end}}>Direto</option><option value="warm" {{if eq .G.LetterTone "warm"}}selected{{end}}>Caloroso</option></select></div>
+  <div><label>Tamanho</label><select name="letter_length"><option value="short" {{if eq .G.LetterLength "short"}}selected{{end}}>Curta (~150)</option><option value="medium" {{if eq .G.LetterLength "medium"}}selected{{end}}>Média (~250)</option><option value="long" {{if eq .G.LetterLength "long"}}selected{{end}}>Longa (~400)</option></select></div>
+</div>
+<label>Canal</label><select name="channel" style="max-width:320px"><option value="email" {{if eq .G.Channel "email"}}selected{{end}}>Email (Gmail)</option><option value="portal" {{if eq .G.Channel "portal"}}selected{{end}}>Portal / formulário da empresa</option></select>{{end}}
+
+{{define "generate"}}{{template "head" .}}
+<p><a href="/p/{{.PID}}/jobs/{{.J.ID}}">← {{.J.Title}}</a></p>
+<h1>Gerar candidatura</h1>
+<p class="sub">{{.J.Title}} — {{.J.Company}}. {{if eq .Mode "guided"}}Modo guiado.{{else}}O sistema já escolheu; ajuste o que quiser.{{end}}
+<a href="?mode={{if eq .Mode "guided"}}mixed{{else}}guided{{end}}&edit=1">Mudar para {{if eq .Mode "guided"}}ecrã único{{else}}passo a passo{{end}}</a> · <a href="?mode=auto">Gerar já em automático</a></p>
+<div class="card accent"><b>Escolhas automáticas</b><ul class="small">{{range .G.Rationale}}<li>{{.}}</li>{{end}}</ul></div>
+<form method="post" action="/p/{{.PID}}/jobs/{{.J.ID}}/generate" {{if eq .Mode "guided"}}class="wizard"{{end}}>
+<input type="hidden" name="mode" value="{{.Mode}}">
+{{if eq .Mode "guided"}}
+<div class="steps"><span>1 · Template</span><span>2 · Tom e ênfase</span><span>3 · Carta e canal</span></div>
+<div class="step card">{{template "genfields1" .}}</div>
+<div class="step card">{{template "genfields2" .}}</div>
+<div class="step card">{{template "genfields3" .}}</div>
+<div class="row"><button data-prev>← Anterior</button><button data-next class="primary">Seguinte →</button><button data-go class="primary">✨ Gerar CV e carta</button></div>
+{{else}}
+<div class="card">{{template "genfields1" .}}<hr>{{template "genfields2" .}}<hr>{{template "genfields3" .}}</div>
+<button class="primary">✨ Gerar CV e carta</button>
+{{end}}
+</form>
+{{template "foot" .}}{{end}}

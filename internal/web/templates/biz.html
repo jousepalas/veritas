@@ -1,0 +1,209 @@
+{{define "biz"}}{{template "head" .}}
+<div class="top"><div><h1>Modo Negócio</h1><p class="sub">O seu time: estrategista, analista de mercado, caçador de oportunidades, redator de propostas, coach de vendas e controller.</p></div>
+<form method="post" action="/p/{{.PID}}/biz"><input type="hidden" name="section" value="enable"><label class="check" style="margin:0"><input type="checkbox" name="enabled" {{if .B.Enabled}}checked{{end}} onchange="this.form.submit()"> Ativo</label></form></div>
+{{if not .B.Enabled}}<div class="card accent"><p>Ative para gerir projetos como autónomo (ZZP): portfólio a partir dos seus sites e código, case studies, ofertas, CRM, propostas com 3 opções de preço, preparação de calls e reunião semanal.</p></div>{{else}}
+<div class="grid2">
+<div class="card">
+<h3 style="margin-top:0">Meta</h3>
+<div class="grid3">
+  <div class="stat">{{money .M.WonEUR}}<small>ganho</small></div>
+  <div class="stat">{{money .M.RemainingEUR}}<small>em falta</small></div>
+  <div class="stat">{{money .M.WeightedEUR}}<small>pipeline ponderado</small></div>
+</div>
+<div class="bar" style="margin:.7rem 0"><i style="width:{{if .B.Goal.AmountEUR}}{{num (pctOf .M.WonEUR .B.Goal.AmountEUR)}}{{else}}0{{end}}%"></i></div>
+<p class="small">≈ <b>{{printf "%.1f" .M.ProjectMonthsNeeded}}</b> meses-projeto ao teto mensal · ≈ <b>{{num .M.ProposalsNeeded}}</b> propostas sérias à taxa de conversão indicada{{if .M.MonthsLeft}} · {{.M.MonthsLeft}} meses restantes{{end}}</p>
+{{range .M.Notes}}<p class="small" style="color:var(--amber)">• {{.}}</p>{{end}}
+<form method="post" action="/p/{{.PID}}/biz"><input type="hidden" name="section" value="goal">
+<div class="grid3">
+  <div><label>Meta (€)</label><input type="number" name="amount" value="{{num .B.Goal.AmountEUR}}"></div>
+  <div><label>Período (meses)</label><input type="number" name="months" value="{{if .B.Goal.PeriodMonths}}{{.B.Goal.PeriodMonths}}{{else}}12{{end}}"></div>
+  <div><label>Início</label><input type="month" name="start" value="{{.B.Goal.Start}}"></div>
+  <div><label>Teto por projeto (€/mês)</label><input type="number" name="cap" value="{{num .B.Goal.MonthlyCapEUR}}"></div>
+  <div><label>Tarifa-alvo (€/h)</label><input type="number" name="hourly" value="{{num .B.Goal.HourlyRateEUR}}"></div>
+  <div><label>Horas disponíveis/semana</label><input type="number" name="hours" value="{{num .B.Goal.HoursPerWeek}}"></div>
+  <div><label>Taxa de conversão (%)</label><input type="number" name="win" value="{{if .B.Goal.WinRate}}{{num (mul100 .B.Goal.WinRate)}}{{else}}20{{end}}"></div>
+</div><button class="sm" style="margin-top:.6rem">Guardar meta</button></form>
+</div>
+<div class="card">
+<h3 style="margin-top:0">Antes do primeiro projeto</h3>
+<form method="post" action="/p/{{.PID}}/biz"><input type="hidden" name="section" value="checklist">
+{{range .Checklist}}<label class="check small"><input type="checkbox" name="ck_{{.Key}}" {{if boolget $.B.Checklist .Key}}checked{{end}}> {{.Label}}</label>{{end}}
+<button class="sm" style="margin-top:.5rem">Guardar</button></form>
+</div>
+</div>
+<div class="grid3">
+<a class="card profile-card" href="/p/{{.PID}}/biz/portfolio"><b>Portfólio</b><div class="stat">{{len .B.Assets}}<small>ativos · {{len .B.CaseStudies}} case studies</small></div></a>
+<a class="card profile-card" href="/p/{{.PID}}/biz/strategy"><b>Estratégia & ofertas</b><div class="stat">{{len .B.Offers}}<small>pacotes de serviço</small></div></a>
+<a class="card profile-card" href="/p/{{.PID}}/biz/leads"><b>Leads</b><div class="stat">{{len .B.Leads}}<small>no CRM · {{len .B.Proposals}} propostas</small></div></a>
+</div>
+<p class="small muted">Dica: em Vagas, ative “Contrato / freelance” e “Trabalhos pontuais” nas Preferências; em cada oportunidade use “Tratar como lead de negócio”.</p>
+{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "portfolio"}}{{template "head" .}}
+<h1>Portfólio</h1>
+<p class="sub">Dê contexto real sobre o seu trabalho: sites, código-fonte, HTML ou texto. O código é evidência — só entram fatos verificáveis; resultados de negócio só se os declarar.</p>
+<div class="grid2">
+<form method="post" action="/p/{{.PID}}/biz/assets" enctype="multipart/form-data" class="card">
+<h3 style="margin-top:0">Adicionar</h3>
+<label>Tipo</label><select name="kind" id="asset-kind"><option value="url">Site / página</option><option value="code">Código-fonte (ZIP ou pasta)</option><option value="text">Texto / descrição</option></select>
+<label>Nome</label><input type="text" name="name" placeholder="AgentsLand">
+<div data-kind="url"><label>URL</label><input type="url" name="ref" placeholder="https://…"></div>
+<div data-kind="code"><label>ZIP do repositório</label><input type="file" name="zip" accept=".zip"><div class="help">…ou o caminho de uma pasta dentro do contentor (ex.: /workspaces/veritas/workspace/meu-projeto)</div><input type="text" name="ref" placeholder="/workspaces/…"></div>
+<label class="check"><input type="checkbox" name="confidential"> <span>Projeto de cliente confidencial (NDA): o código/site não sai da máquina — só o meu resumo, sem nome do cliente</span></label>
+<label>Resumo seu (opcional; obrigatório se confidencial)</label><textarea name="summary"></textarea>
+<label>Resultados reais (opcional)</label><textarea name="outcomes" placeholder="ex.: 3 clientes pagantes; reduziu o tempo de X de 2 h para 10 min"></textarea>
+<p class="help">Antes de qualquer envio à IA: ficheiros .env/chaves são ignorados e segredos (API keys, tokens, passwords, connection strings) são removidos.</p>
+<button class="primary">Adicionar e analisar</button>
+</form>
+<div>
+{{range .B.Assets}}
+<div class="card">
+<div class="row between"><b>{{.Name}}</b><span class="pill">{{.Kind}}{{if .Confidential}} · confidencial{{end}}</span></div>
+{{if .Ref}}<div class="small muted">{{.Ref}}</div>{{end}}
+{{if .FilesScanned}}<div class="small muted">{{.FilesScanned}} ficheiros · {{.SecretsRemoved}} segredos removidos</div>{{end}}
+{{if .Stack}}<div class="tags">{{range .Stack}}<span class="tag">{{.}}</span>{{end}}</div>{{end}}
+<form method="post" action="/p/{{$.PID}}/biz/assets/{{.ID}}">
+<label>Resumo</label><textarea name="summary">{{.UserSummary}}</textarea>
+<label>Resultados declarados por si</label><textarea name="outcomes">{{.Outcomes}}</textarea>
+{{if .Facts}}<details><summary class="small">{{len .Facts}} fatos extraídos</summary>{{range .Facts}}<label class="check small"><input type="checkbox" name="del_{{.ID}}"> <span><span class="mono muted">{{.ID}}</span> {{.Text}} <span class="muted">(marcar = apagar)</span></span></label>{{end}}</details>{{end}}
+<div class="row" style="margin-top:.5rem"><button class="sm">Guardar</button>
+<button class="sm" formaction="/p/{{$.PID}}/biz/assets/{{.ID}}/case">Gerar case study</button>
+<label class="check small" style="margin:0"><input type="checkbox" name="delete"> apagar ativo</label></div>
+</form>
+</div>
+{{else}}<div class="empty">Sem ativos ainda.</div>{{end}}
+</div>
+</div>
+<h2>Case studies</h2>
+{{range .B.CaseStudies}}
+<div class="card">
+<div class="row between"><h3 style="margin:0">{{.Title}}</h3><form method="post" action="/p/{{$.PID}}/biz/cases/{{.ID}}/delete"><button class="sm danger">apagar</button></form></div>
+<p><b>Problema.</b> {{range .Problem}}<span class="{{claimcls .Status}}">{{.Text}} </span>{{end}}</p>
+<p><b>Solução.</b> {{range .Solution}}<span>{{.Text}} </span>{{end}}</p>
+<p><b>Resultado.</b> {{range .Result}}<span>{{.Text}}{{if eq .Status "flagged"}} <span class="tag bad">por rever: {{.Note}}</span>{{end}} </span>{{end}}</p>
+<div class="tags">{{range .Stack}}<span class="tag">{{.}}</span>{{end}}</div>
+</div>{{else}}<p class="muted">Gere case studies a partir dos ativos. Para clientes de €5k/mês, 2–3 casos profundos valem mais do que muitos links.</p>{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "strategy"}}{{template "head" .}}
+<div class="top"><div><h1>Estratégia & ofertas</h1><p class="sub">Posicionamento, cliente ideal, pacotes e matemática do pipeline — com base na sua experiência real, portfólio, meta e pesquisas.</p></div>
+<form method="post" action="/p/{{.PID}}/biz/strategy/run"><button class="primary">{{if .B.Strategy.Text}}Atualizar estratégia{{else}}Pedir estratégia ao time{{end}}</button></form></div>
+{{if .B.Strategy.Text}}<div class="card md"><p class="small muted">Gerada em {{date .B.Strategy.CreatedAt}}</p>{{md .B.Strategy.Text}}</div>{{end}}
+<h2>Pacotes de serviço</h2>
+<form method="post" action="/p/{{.PID}}/biz/offers">
+{{range .B.Offers}}<div class="card tight"><input type="hidden" name="o_id" value="{{.ID}}">
+<div class="grid3" style="grid-template-columns:2fr 1fr 1fr 1fr"><div><label>Nome</label><input type="text" name="o_name" value="{{.Name}}"></div>
+<div><label>Tipo</label><select name="o_type">{{$t := .Type}}{{range (split "audit|sprint|retainer|hourly")}}<option {{if eq . $t}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+<div><label>Preço (€)</label><input type="text" name="o_price" value="{{num .PriceEUR}}"></div><div><label>Duração</label><input type="text" name="o_dur" value="{{.Duration}}"></div></div>
+<label>Descrição</label><textarea name="o_desc">{{.Description}}</textarea><label class="check small"><input type="checkbox" name="o_del_{{.ID}}"> apagar</label></div>{{end}}
+<details><summary>+ Novo pacote</summary><div class="card tight"><input type="hidden" name="o_id" value="">
+<div class="grid3" style="grid-template-columns:2fr 1fr 1fr 1fr"><div><label>Nome</label><input type="text" name="o_name"></div><div><label>Tipo</label><select name="o_type"><option>audit</option><option>sprint</option><option>retainer</option><option>hourly</option></select></div><div><label>Preço (€)</label><input type="text" name="o_price"></div><div><label>Duração</label><input type="text" name="o_dur"></div></div>
+<label>Descrição</label><textarea name="o_desc"></textarea></div></details>
+<button class="primary" style="margin-top:.6rem">Guardar pacotes</button>
+</form>
+{{template "foot" .}}{{end}}
+
+{{define "leads"}}{{template "head" .}}
+<div class="top"><div><h1>Leads (CRM)</h1><p class="sub">Pipeline ponderado {{money .M.WeightedEUR}} · ganho {{money .M.WonEUR}} · em falta {{money .M.RemainingEUR}}</p></div>
+<a class="btn" href="/p/{{.PID}}/jobs/add?kind=project">+ Oportunidade a partir de anúncio</a></div>
+<details class="card"><summary>+ Novo lead</summary>
+<form method="post" action="/p/{{.PID}}/biz/leads">
+<div class="grid3"><div><label>Empresa</label><input type="text" name="company" required></div><div><label>Pessoa</label><input type="text" name="person"></div><div><label>Origem</label><input type="text" name="source" placeholder="rede, indicação, Malt…"></div></div>
+<label>Necessidade</label><textarea name="need"></textarea>
+<div class="grid3"><div><label>Valor (€/mês)</label><input type="number" name="monthly"></div><div><label>Meses</label><input type="number" name="months" value="3"></div><div><label>URL</label><input type="url" name="url"></div></div>
+<label>Notas</label><textarea name="notes"></textarea><button class="primary" style="margin-top:.5rem">Criar</button>
+</form></details>
+<div class="kanban">
+{{range .Stages}}{{$st := .}}<div class="col"><h4>{{stage .}} <span>{{len (index $.Cols .)}}</span></h4>
+{{range (index $.Cols .)}}<a class="lead profile-card" href="/p/{{$.PID}}/biz/leads/{{.ID}}"><b>{{.Company}}</b><span class="muted">{{trunc .Need 70}}</span>
+<div class="small">{{if .MonthlyEUR}}{{money .MonthlyEUR}}/mês × {{.Months}}{{end}}{{if .QualScore}} · {{num .QualScore}} pts{{end}}</div>
+{{if .NextActionAt}}<div class="small" style="color:var(--amber)">{{.NextActionAt}} · {{.NextAction}}</div>{{end}}</a>{{end}}
+</div>{{end}}
+</div>
+{{template "foot" .}}{{end}}
+
+{{define "lead"}}{{template "head" .}}
+<p><a href="/p/{{.PID}}/biz/leads">← Leads</a></p>
+<div class="top"><div><h1>{{.L.Company}}</h1><p class="sub">{{stage .L.Stage}}{{if .L.QualScore}} · qualificação {{num .L.QualScore}}/100{{end}}</p></div>
+<div class="row">
+<form method="post" action="/p/{{.PID}}/biz/leads/{{.L.ID}}/qualify"><button class="sm">Qualificar</button></form>
+<form method="post" action="/p/{{.PID}}/biz/leads/{{.L.ID}}/brief"><button class="sm">Preparar call</button></form>
+<form method="post" action="/p/{{.PID}}/biz/leads/{{.L.ID}}/proposal"><button class="sm primary">Escrever proposta</button></form>
+</div></div>
+<div class="grid2">
+<form method="post" action="/p/{{.PID}}/biz/leads/{{.L.ID}}" class="card">
+<div class="grid3"><div><label>Etapa</label><select name="stage">{{range .Stages}}<option value="{{.}}" {{if eq . $.L.Stage}}selected{{end}}>{{stage .}}</option>{{end}}</select></div>
+<div><label>Valor (€/mês)</label><input type="number" name="monthly" value="{{num .L.MonthlyEUR}}"></div><div><label>Meses</label><input type="number" name="months" value="{{.L.Months}}"></div></div>
+<div class="grid3"><div><label>Empresa</label><input type="text" name="company" value="{{.L.Company}}"></div><div><label>Pessoa</label><input type="text" name="person" value="{{.L.Person}}"></div><div><label>Probabilidade (%)</label><input type="number" name="prob" value="{{if .L.Probability}}{{num (mul100 .L.Probability)}}{{end}}" placeholder="auto"></div></div>
+<div class="grid2"><div><label>Origem</label><input type="text" name="source" value="{{.L.Source}}"></div><div><label>URL</label><input type="url" name="url" value="{{.L.URL}}"></div></div>
+<label>Necessidade</label><textarea name="need">{{.L.Need}}</textarea>
+<label>Notas</label><textarea name="notes">{{.L.Notes}}</textarea>
+<div class="grid2"><div><label>Próxima ação</label><input type="text" name="next_action" value="{{.L.NextAction}}"></div><div><label>Data</label><input type="date" name="next_at" value="{{.L.NextActionAt}}"></div></div>
+{{if eq .L.Stage "lost"}}<label>Motivo da perda</label><input type="text" name="lost_reason" value="{{.L.LostReason}}">{{end}}
+<div class="row" style="margin-top:.6rem"><button class="primary">Guardar</button><label class="check small" style="margin:0"><input type="checkbox" name="delete"> apagar lead</label></div>
+</form>
+<div>
+{{if .L.Qualification}}<div class="card md"><h3 style="margin-top:0">Qualificação</h3>{{md .L.Qualification}}</div>{{end}}
+{{if .L.Brief}}<div class="card md"><h3 style="margin-top:0">Preparação da call</h3>{{md .L.Brief}}</div>{{end}}
+<div class="card"><h3 style="margin-top:0">Treino com o coach</h3>
+<form method="post" action="/p/{{.PID}}/biz/leads/{{.L.ID}}/roleplay"><label>Cenário</label><select name="scenario">
+<option>Discovery call: the client explains a need and asks about price and timeline.</option>
+<option>Negotiation: the client says the price is too high and a cheaper freelancer offered half.</option>
+<option>Skeptical CTO: questions your experience and asks for proof of similar work.</option>
+<option>Scope creep: the client wants more features for the same fixed price.</option></select>
+<button class="sm" style="margin-top:.5rem">Começar treino</button></form>
+{{range .RPs}}<div class="small"><a href="/p/{{$.PID}}/biz/roleplay/{{.ID}}">{{date .CreatedAt}} · {{trunc .Scenario 60}}</a></div>{{end}}
+</div>
+<div class="card"><h3 style="margin-top:0">Propostas</h3>
+{{range .Props}}<div class="row between small"><a href="/p/{{$.PID}}/biz/proposals/{{.ID}}">{{.Title}}</a><span class="muted">{{date .CreatedAt}}</span></div>{{else}}<p class="small muted">Ainda nenhuma.</p>{{end}}</div>
+</div>
+</div>
+{{template "foot" .}}{{end}}
+
+{{define "proposal"}}{{if not .Print}}{{template "head" .}}<p><a href="/p/{{.PID}}/biz/leads/{{.L.ID}}">← {{.L.Company}}</a> · <a href="?print=1" target="_blank">Versão para imprimir/PDF</a></p>{{else}}<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{{.P.Title}}</title><link rel="stylesheet" href="/static/app.css"><style>body{background:#fff;color:#171717;max-width:780px;margin:2rem auto;padding:0 1rem}@media print{a{color:#171717}}</style></head><body>{{end}}
+<div class="{{if not .Print}}card{{end}}" lang="en">
+<h1>{{.P.Title}}</h1>
+<p class="muted">Prepared for {{.L.Company}} by {{.Per.Name}} · {{date .P.CreatedAt}}</p>
+<h2>Context</h2>{{range .P.Context}}<p>{{.Text}}{{if eq .Status "flagged"}} <span class="tag bad">{{.Note}}</span>{{end}}</p>{{end}}
+<h2>Approach</h2>{{range .P.Approach}}<p>{{.Text}}{{if eq .Status "flagged"}} <span class="tag bad">{{.Note}}</span>{{end}}</p>{{end}}
+<h2>Relevant experience</h2>{{range .P.Proof}}<p>{{.Text}}{{if eq .Status "flagged"}} <span class="tag bad">por rever: {{.Note}}</span>{{end}}{{if not $.Print}} <span class="mono muted">↳ {{join .Refs ", "}}</span>{{end}}</p>{{end}}
+<h2>Deliverables</h2><ul>{{range .P.Deliverables}}<li>{{.}}</li>{{end}}</ul>
+<h2>Timeline</h2><p>{{.P.Timeline}}</p>
+<h2>Options</h2>
+<div class="grid3">{{range .P.Options}}<div class="card"><b>{{.Name}}</b><div class="stat">€{{num .PriceEUR}}<small>{{.Billing}}</small></div><p class="small">{{.Scope}}</p></div>{{end}}</div>
+{{if .P.Risks}}<h2>Risks & assumptions</h2><ul>{{range .P.Risks}}<li>{{.}}</li>{{end}}</ul>{{end}}
+<h2>Next steps</h2><p>{{.P.NextSteps}}</p>
+{{if .Per.Email}}<p class="muted">{{.Per.Name}} · {{.Per.Email}}{{if .Per.Phone}} · {{.Per.Phone}}{{end}}</p>{{end}}
+</div>
+{{if not .Print}}{{template "foot" .}}{{else}}</body></html>{{end}}{{end}}
+
+{{define "roleplay"}}{{template "head" .}}
+<h1>Treino de vendas</h1>
+<p class="sub">{{.R.Scenario}}</p>
+<div class="card chat">
+{{range .R.Messages}}<div class="m {{.Role}}">{{.Text}}</div>{{end}}<a id="end"></a>
+</div>
+<form method="post" action="/p/{{.PID}}/biz/roleplay/{{.R.ID}}" class="row"><input type="text" name="msg" placeholder="A sua resposta ao cliente…" autofocus style="flex:1"><button class="primary">Responder</button></form>
+<form method="post" action="/p/{{.PID}}/biz/roleplay/{{.R.ID}}/feedback" style="margin-top:.6rem"><button>Terminar e pedir feedback ao coach</button></form>
+{{if .R.Feedback}}<div class="card md" style="margin-top:1rem"><h3 style="margin-top:0">Feedback</h3>{{md .R.Feedback}}</div>{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "research"}}{{template "head" .}}
+<h1>Pesquisa de mercado</h1>
+<p class="sub">Tarifas, procura por nicho, concorrentes. Só com fontes datadas: {{if .API}}pesquisa web via {{.API}} + links que colar{{else}}cole links (ou configure Brave/Tavily em Configurações){{end}}.</p>
+<form method="post" action="/p/{{.PID}}/biz/research" class="card">
+<label>Pergunta</label><input type="text" name="q" placeholder="Quanto cobram freelancers Laravel + IA na Holanda em 2026?">
+<label>Links (um por linha, opcional)</label><textarea name="urls"></textarea>
+<button class="primary" style="margin-top:.5rem">Pesquisar</button>
+</form>
+{{range .B.Research}}<div class="card md"><h3 style="margin-top:0">{{.Title}}</h3><p class="small muted">{{date .CreatedAt}}</p>{{md .Text}}
+<details><summary class="small">Fontes ({{len .Sources}})</summary><ol class="small">{{range .Sources}}<li><a href="{{.}}" target="_blank" rel="noopener">{{.}}</a></li>{{end}}</ol></details></div>{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "reviews"}}{{template "head" .}}
+<div class="top"><div><h1>Reunião semanal</h1><p class="sub">Todas as segundas (se o agendamento estiver ativo), ou quando quiser.</p></div>
+<form method="post" action="/p/{{.PID}}/biz/reviews"><button class="primary">Fazer reunião agora</button></form></div>
+<details class="card"><summary class="small">Dados que o time vê</summary><div class="log">{{.Stats}}</div></details>
+{{range .B.Reviews}}<div class="card md"><h3 style="margin-top:0">{{.Title}}</h3>{{md .Text}}</div>{{else}}<div class="empty">Ainda sem reuniões.</div>{{end}}
+{{template "foot" .}}{{end}}

@@ -1,0 +1,149 @@
+{{define "dashboard"}}{{template "head" .}}
+<div class="top"><div><h1>Olá, {{.Meta.DisplayName}}</h1><p class="sub">Última procura: {{ago .LastRun}}{{if .Global.Scheduler}} · próxima automática às {{.Global.DailyTime}}{{else}} · <a href="/settings">ativar procura diária</a>{{end}}</p></div>
+<form method="post" action="/p/{{.PID}}/jobs/discover"><button class="primary">🔎 Procurar agora</button></form></div>
+
+{{if not .Gmail}}<div class="flash warn">Gmail não ligado: o envio por email e os alertas de vagas ficam desativados. <a href="/p/{{.PID}}/me">Ligar a conta dedicada</a>.</div>{{end}}
+{{if .FiscalReview}}<div class="flash warn">É um novo ano fiscal: as regras podem ter mudado. <a href="/p/{{.PID}}/fiscal">Rever a ficha de enquadramento</a>.</div>{{end}}
+{{if .RulesOld}}<div class="flash warn">A base de regras fiscais do seu país de residência tem mais de um ano. <a href="/p/{{.PID}}/fiscal">Rever</a>.</div>{{end}}
+
+<h2>Vagas por grupo</h2>
+<div class="grid">
+{{range .Groups}}<a class="card profile-card" href="/p/{{$.PID}}/jobs?g={{.Key}}">
+  <b>{{.Name}}</b>
+  <div class="stat">{{.Good}}<small>acima do limiar · {{.Total}} na lista{{if .New}} · <span class="pill n">{{.New}} novas</span>{{end}}</small></div>
+</a>{{end}}
+</div>
+
+<div class="grid2">
+<div>
+<h2>Candidaturas</h2>
+<div class="card">
+  <div class="row">{{range $k, $v := .Counts}}<span class="pill">{{appstatus $k}}: {{$v}}</span>{{else}}<span class="muted">Ainda não há candidaturas.</span>{{end}}</div>
+  {{if .Due}}<h3>Follow-ups em atraso</h3>
+  {{range .Due}}{{$j := index $.Jobs .JobID}}<div class="row between small"><a href="/p/{{$.PID}}/apps/{{.ID}}">{{if $j}}{{$j.Title}} — {{$j.Company}}{{else}}candidatura{{end}}</a><span class="muted">desde {{pdate .FollowUpAt}}</span></div>{{end}}{{end}}
+</div>
+{{if .Biz.Enabled}}
+<h2>Negócio</h2>
+<div class="card">
+  <div class="row between"><span>Meta {{money .Biz.Goal.AmountEUR}}</span><span>Ganho {{money .Goal.WonEUR}}</span></div>
+  <div class="bar" style="margin:.5rem 0"><i style="width:{{if .Biz.Goal.AmountEUR}}{{num (pctOf .Goal.WonEUR .Biz.Goal.AmountEUR)}}{{else}}0{{end}}%"></i></div>
+  <div class="small muted">Pipeline ponderado {{money .Goal.WeightedEUR}} · propostas necessárias ≈ {{num .Goal.ProposalsNeeded}}</div>
+  {{range .Goal.Notes}}<div class="small" style="color:var(--amber)">• {{.}}</div>{{end}}
+  {{if .Reviews}}<p class="small" style="margin-top:.6rem"><a href="/p/{{.PID}}/biz/reviews">Última reunião semanal: {{date (index .Reviews 0).CreatedAt}}</a></p>{{end}}
+</div>
+{{end}}
+</div>
+<div>
+<h2>Atividade</h2>
+<div class="card">
+  {{range .Tasks}}<div class="row between small"><a href="/t/{{.ID}}">{{.Title}}</a><span class="{{if eq .Status "error"}}tag bad{{else if eq .Status "running"}}tag warn{{else}}muted{{end}}">{{if eq .Status "running"}}a correr{{else if eq .Status "error"}}erro{{else}}{{ago .EndedAt}}{{end}}</span></div>{{else}}<span class="muted small">Sem tarefas nesta sessão.</span>{{end}}
+  {{if .RunLog}}<details style="margin-top:.6rem"><summary class="small">Fontes na última procura</summary><div class="log">{{lines .RunLog}}</div></details>{{end}}
+</div>
+{{if not .HasFicha}}<div class="card accent"><b>Enquadramento fiscal</b><p class="small">Indique a sua situação (empregado, ZZP, MEI…) para ver compatibilidade e líquido estimado em cada vaga.</p><a class="btn sm" href="/p/{{.PID}}/fiscal">Configurar</a></div>{{end}}
+</div>
+</div>
+{{template "foot" .}}{{end}}
+
+{{define "onboarding"}}{{template "head" .}}
+<h1>Criar o perfil mestre</h1>
+<div class="steps"><span class="on">1 · Contactos dedicados</span><span class="on">2 · CV</span><span>3 · Entrevista</span><span>4 · Revisão</span></div>
+<div class="grid2">
+<form method="post" action="/p/{{.PID}}/me" class="card">
+  <h3 style="margin-top:0">1 · Dados para o cabeçalho do CV</h3>
+  <p class="help">Ficam encriptados no cofre deste perfil e <b>nunca</b> são enviados à IA. Use o telefone e o email dedicados às candidaturas; a localização só ao nível de cidade/país.</p>
+  <label>Nome completo</label><input type="text" name="name" value="{{.Per.Name}}">
+  <div class="grid2"><div><label>Email dedicado</label><input type="email" name="email" value="{{.Per.Email}}"></div><div><label>Telefone dedicado</label><input type="text" name="phone" value="{{.Per.Phone}}"></div></div>
+  <div class="grid2"><div><label>Cidade</label><input type="text" name="city" value="{{.Per.City}}" placeholder="Rotterdam"></div><div><label>País</label><input type="text" name="country" value="{{.Per.Country}}" placeholder="Netherlands"></div></div>
+  <div class="grid3"><div><label>LinkedIn</label><input type="text" name="linkedin" value="{{.Per.LinkedIn}}"></div><div><label>GitHub</label><input type="text" name="github" value="{{.Per.GitHub}}"></div><div><label>Site</label><input type="text" name="website" value="{{.Per.Website}}"></div></div>
+  <label>Idade (só o número, opcional)</label><input type="number" name="age" value="{{if .Per.Age}}{{.Per.Age}}{{end}}" class="num">
+  <div class="help">Nunca guardamos data de nascimento. A idade só aparece em regiões onde é convenção (configurável).</div>
+  <div style="margin-top:.8rem"><button>Guardar no cofre</button></div>
+</form>
+<form method="post" action="/p/{{.PID}}/upload" enctype="multipart/form-data" class="card">
+  <h3 style="margin-top:0">2 · O seu CV (qualquer formato e idioma)</h3>
+  <p class="help">HTML, PDF, DOCX, ODT, TXT ou MD — pode subir vários (CV antigo + recente + export do LinkedIn). Antes de chegar à IA, emails, telefones e o seu nome são removidos.{{if not .Per.Name}} <b>Guarde primeiro os dados à esquerda</b>, para que o seu nome também seja removido.{{end}}</p>
+  <label>Ficheiros</label><input type="file" name="files" multiple>
+  <label>…ou cole o texto</label><textarea name="pasted" class="big" placeholder="Cole aqui o conteúdo do CV, se preferir"></textarea>
+  <div style="margin-top:.8rem"><button class="primary">{{if .HasProfile}}Atualizar perfil a partir deste CV{{else}}Criar perfil com IA →{{end}}</button></div>
+  {{if .HasProfile}}<p class="help">Já existe um perfil: em vez de substituir, verá as diferenças e escolhe o que entra.</p>{{end}}
+</form>
+</div>
+{{if .HasProfile}}<p><a class="btn" href="/p/{{.PID}}/onboarding/interview">Ir para a entrevista →</a> <a class="btn" href="/p/{{.PID}}/profile">Rever perfil →</a></p>{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "me"}}{{template "head" .}}
+<h1>Contactos & cofre</h1>
+<p class="sub">Tudo nesta página fica encriptado (AES-256) na pasta do perfil e nunca é enviado aos modelos de IA.</p>
+<div class="grid2">
+<form method="post" action="/p/{{.PID}}/me" class="card">
+  <h3 style="margin-top:0">Cabeçalho do CV</h3>
+  <label>Nome completo</label><input type="text" name="name" value="{{.Per.Name}}">
+  <label class="check"><input type="checkbox" name="rename"> Usar também como nome do perfil</label>
+  <div class="grid2"><div><label>Email dedicado</label><input type="email" name="email" value="{{.Per.Email}}"></div><div><label>Telefone dedicado</label><input type="text" name="phone" value="{{.Per.Phone}}"></div></div>
+  <div class="grid2"><div><label>Cidade</label><input type="text" name="city" value="{{.Per.City}}"></div><div><label>País</label><input type="text" name="country" value="{{.Per.Country}}"></div></div>
+  <div class="grid3"><div><label>LinkedIn</label><input type="text" name="linkedin" value="{{.Per.LinkedIn}}"></div><div><label>GitHub</label><input type="text" name="github" value="{{.Per.GitHub}}"></div><div><label>Site</label><input type="text" name="website" value="{{.Per.Website}}"></div></div>
+  <label>Idade</label><input type="number" name="age" value="{{if .Per.Age}}{{.Per.Age}}{{end}}" class="num">
+  <label>Identificadores fiscais (KVK, BTW, NIF, CNPJ…) — opcional</label><textarea name="fiscal_ids" placeholder="Só para sua referência; nunca vão para CVs nem para a IA">{{.Per.FiscalIDs}}</textarea>
+  <div style="margin-top:.8rem"><button class="primary">Guardar</button></div>
+</form>
+<div>
+<div class="card">
+  <h3 style="margin-top:0">Foto</h3>
+  {{if .Photo}}<img class="photo-sm" src="/p/{{.PID}}/photo" alt="">{{end}}
+  <form method="post" action="/p/{{.PID}}/photo" enctype="multipart/form-data"><input type="file" name="photo" accept="image/png,image/jpeg"> <button class="sm">Guardar foto</button></form>
+  {{if .Photo}}<form method="post" action="/p/{{.PID}}/photo"><input type="hidden" name="remove" value="on"><button class="sm danger">Remover</button></form>{{end}}
+  <p class="help">Ficheiro local. Só entra no CV nas regiões onde ativar a foto (Preferências).</p>
+</div>
+<div class="card">
+  <h3 style="margin-top:0">Gmail dedicado</h3>
+  {{if .Per.GmailToken}}<p>Ligado: <b>{{.Per.GmailEmail}}</b></p>
+  <form method="post" action="/p/{{.PID}}/gmail/disconnect"><button class="sm danger">Desligar</button></form>
+  {{else if .GmailApp}}<a class="btn primary" href="/p/{{.PID}}/gmail/connect">Ligar Gmail</a><p class="help">Permissões pedidas: enviar emails e ler mensagens (para alertas de vagas numa etiqueta).</p>
+  {{else}}<p class="muted">Configure primeiro o cliente OAuth em <a href="/settings">Configurações → Email</a>.</p>{{end}}
+</div>
+<div class="card">
+  <h3 style="margin-top:0">PIN do cofre {{if .PIN}}<span class="tag ok">ativo</span>{{end}}</h3>
+  <p class="help">Opcional. Sem PIN, quem usar esta máquina pode abrir este perfil. Com PIN, o cofre só abre com ele (não há recuperação se o esquecer).</p>
+  <form method="post" action="/p/{{.PID}}/pin"><div class="grid2"><input type="password" name="pin" placeholder="novo PIN (vazio = remover)"><input type="password" name="pin2" placeholder="repetir"></div><button class="sm" style="margin-top:.5rem">{{if .PIN}}Alterar/remover PIN{{else}}Definir PIN{{end}}</button></form>
+  {{if .PIN}}<form method="post" action="/p/{{.PID}}/lock" style="margin-top:.5rem"><button class="sm">Bloquear agora</button></form>{{end}}
+</div>
+<div class="card">
+  <h3 style="margin-top:0">Apagar perfil</h3>
+  <p class="help">Remove a pasta inteira do perfil (perfil, vagas, candidaturas, cofre). Escreva <code>{{.PID}}</code> para confirmar.</p>
+  <form method="post" action="/p/{{.PID}}/delete" class="row"><input type="text" name="confirm" style="max-width:200px"><button class="danger sm" data-confirm="Apagar definitivamente?">Apagar</button></form>
+</div>
+</div>
+</div>
+{{template "foot" .}}{{end}}
+
+{{define "interview"}}{{template "head" .}}
+<h1>Entrevista: reforçar o perfil com verdade</h1>
+<div class="steps"><span>1 · Contactos</span><span>2 · CV</span><span class="on">3 · Entrevista</span><span>4 · Revisão</span></div>
+<p class="sub">Responda com fatos concretos (números, âmbito, tecnologias, resultados). Em branco = não inventamos nada. As respostas são traduzidas para inglês e entram no perfil como fatos.</p>
+<form method="post" action="/p/{{.PID}}/onboarding/interview">
+{{range .Qs}}
+<div class="card {{if eq .Status "applied"}}tight{{end}}">
+  <div class="row between"><span class="pill">{{.Topic}}</span><span class="muted small">{{if eq .Status "applied"}}✓ integrado{{else if eq .Status "skipped"}}ignorado{{else if eq .Status "answered"}}respondido{{end}}{{if .Context}} · {{.Context}}{{end}}</span></div>
+  <p style="margin:.5rem 0">{{.Question}}</p>
+  {{if ne .Status "applied"}}<textarea name="a_{{.ID}}" placeholder="A sua resposta (pode ser em português)">{{.Answer}}</textarea>
+  <label class="check small"><input type="checkbox" name="skip_{{.ID}}" {{if eq .Status "skipped"}}checked{{end}}> Não se aplica / ignorar</label>
+  {{else}}<p class="small muted">Resposta: {{.Answer}}</p>{{end}}
+</div>
+{{else}}<div class="empty">Sem perguntas. <button name="action" value="more">Pedir perguntas à IA</button></div>{{end}}
+<div class="row" style="position:sticky;bottom:0;background:var(--bg);padding:.8rem 0;border-top:1px solid var(--border)">
+  <button name="action" value="save">Guardar respostas</button>
+  <button name="action" value="apply" class="primary">Integrar respostas no perfil →</button>
+  <button name="action" value="more">Mais perguntas</button>
+  <a class="btn" href="/p/{{.PID}}/profile">Saltar para a revisão</a>
+</div>
+</form>
+{{template "foot" .}}{{end}}
+
+{{define "diff"}}{{template "head" .}}
+<h1>Atualizar perfil a partir do novo CV</h1>
+<p class="sub">Nada substitui o perfil atual: escolha o que entra. A versão anterior fica arquivada.</p>
+<form method="post" action="/p/{{.PID}}/profile/diff" class="card">
+{{range .Items}}<label class="check"><input type="checkbox" name="k" value="{{.Key}}" checked> <span><span class="pill">{{.Kind}}</span> {{.Label}}</span></label>{{else}}<div class="empty">Nenhuma diferença encontrada.</div>{{end}}
+<div style="margin-top:1rem"><button class="primary">Aplicar selecionadas</button> <a class="btn" href="/p/{{.PID}}/profile">Cancelar</a></div>
+</form>
+{{template "foot" .}}{{end}}
