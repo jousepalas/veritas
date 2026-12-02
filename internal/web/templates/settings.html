@@ -17,7 +17,7 @@
     <div><label>Modelo</label><input type="text" name="model_{{.Key}}" value="{{.Model}}"><div class="help">Pode mudar quando o fornecedor lançar modelos novos.</div></div>
     <div><label>URL base</label><input type="text" name="url_{{.Key}}" value="{{.BaseURL}}"><label>Intervalo mínimo (ms)</label><input type="number" name="int_{{.Key}}" value="{{.MinIntervalMs}}" class="num"></div>
   </div>
-  <button class="sm" formaction="/settings/test/{{.Key}}">Testar ligação</button>
+  <button class="sm" formaction="/settings/test/{{.Key}}">Guardar e testar ligação</button>
 </fieldset>
 {{end}}
 

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -198,8 +199,25 @@ func (s *Server) settings(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "settings", page{"G": g, "Has": has, "Agents": store.AgentNames, "AgentLabels": store.AgentLabels, "Chrome": render.ChromePath(), "Redirect": s.A.BaseURL + "/oauth/callback"})
 }
 
-func (s *Server) saveSettings(w http.ResponseWriter, r *http.Request) {
-	_ = r.ParseForm()
+var openRouterKeyRe = regexp.MustCompile(`sk-or-[A-Za-z0-9_-]+`)
+
+// cleanKey drops what is often pasted around an OpenRouter key ("Bearer ",
+// quotes, <>, NAME=) and rejects text that holds no such key.
+func cleanKey(provider, k string) (string, error) {
+	if provider != "openrouter" {
+		return k, nil
+	}
+	if m := openRouterKeyRe.FindString(k); m != "" {
+		return m, nil
+	}
+	return "", errors.New("OpenRouter: isto não é uma chave do OpenRouter (começam por sk-or-). Copie-a de openrouter.ai/keys")
+}
+
+// applySettings saves the settings form, including API keys.
+func (s *Server) applySettings(r *http.Request) error {
+	if err := r.ParseForm(); err != nil {
+		return err
+	}
 	err := s.A.Root.Global.Update(func(g *store.GlobalConfig) error {
 		for i := range g.Providers {
 			p := &g.Providers[i]
@@ -214,7 +232,13 @@ func (s *Server) saveSettings(w http.ResponseWriter, r *http.Request) {
 				p.MinIntervalMs = v
 			}
 			if k := strings.TrimSpace(r.FormValue("key_" + p.Key)); k != "" {
-				_ = s.A.Secrets.Set("llm_"+p.Key, k)
+				k, err := cleanKey(p.Key, k)
+				if err != nil {
+					return err
+				}
+				if err := s.A.Secrets.Set("llm_"+p.Key, k); err != nil {
+					return err
+				}
 			}
 			if r.FormValue("del_"+p.Key) == "on" {
 				_ = s.A.Secrets.Set("llm_"+p.Key, "")
@@ -265,14 +289,26 @@ func (s *Server) saveSettings(w http.ResponseWriter, r *http.Request) {
 			_ = s.A.Secrets.Set(k, "")
 		}
 	}
-	if err != nil {
+	return err
+}
+
+func (s *Server) saveSettings(w http.ResponseWriter, r *http.Request) {
+	if err := s.applySettings(r); err != nil {
 		redirect(w, r, withErr("/settings", err))
 		return
 	}
 	redirect(w, r, withMsg(back(r, "/settings"), "Configurações guardadas."))
 }
 
+// testProvider saves the form first (the button submits it), so a key that was
+// just pasted is the one tested and nothing typed on the page is lost.
 func (s *Server) testProvider(w http.ResponseWriter, r *http.Request) {
+	if r.FormValue("order") != "" {
+		if err := s.applySettings(r); err != nil {
+			redirect(w, r, withErr("/settings", err))
+			return
+		}
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 	defer cancel()
 	out, err := s.A.LLM.Test(ctx, r.PathValue("prov"))

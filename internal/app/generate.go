@@ -127,6 +127,14 @@ func (a *App) Generate(ctx context.Context, pid, jobID string, g store.GenConfig
 	return nil
 }
 
+// renderOrWarn renders the PDFs after a save. A failure (e.g. no Chromium) is
+// logged, not returned: the HTML is already saved and the edit must not look failed.
+func (a *App) renderOrWarn(ctx context.Context, pid, appID string, r tasks.Reporter) {
+	if err := a.RenderApp(ctx, pid, appID); err != nil {
+		r.Logf("⚠️ PDF: %v (o HTML está disponível)", err)
+	}
+}
+
 func logVerify(r tasks.Reporter, vr agents.VerifyResult) {
 	r.Logf("Verificação: %d frases confirmadas, %d corrigidas, %d removidas, %d por rever.", vr.OK, vr.Fixed, vr.Removed, vr.Flagged)
 	for _, l := range vr.Log {
@@ -183,7 +191,8 @@ func (a *App) Regenerate(ctx context.Context, pid, appID, section string, r task
 		return err
 	}
 	r.SetRedirect("/p/" + pid + "/apps/" + appID)
-	return a.RenderApp(ctx, pid, appID)
+	a.renderOrWarn(ctx, pid, appID, r)
+	return nil
 }
 
 // Edit is a manual text change.
@@ -281,7 +290,8 @@ func (a *App) SaveEdits(ctx context.Context, pid, appID string, edits []Edit, sk
 		return err
 	}
 	r.SetRedirect("/p/" + pid + "/apps/" + appID)
-	return a.RenderApp(ctx, pid, appID)
+	a.renderOrWarn(ctx, pid, appID, r)
+	return nil
 }
 
 func collectUnverified(app *store.Application) []string {
@@ -373,7 +383,8 @@ func (a *App) AddFactFromEdit(ctx context.Context, pid, appID, text, target stri
 		return err
 	}
 	r.SetRedirect("/p/" + pid + "/apps/" + appID)
-	return a.RenderApp(ctx, pid, appID)
+	a.renderOrWarn(ctx, pid, appID, r)
+	return nil
 }
 
 // RenderApp writes HTML and PDF files for an application.

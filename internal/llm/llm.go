@@ -138,6 +138,9 @@ func (r *Router) Complete(ctx context.Context, req Request, routes map[string]st
 func (r *Router) Test(ctx context.Context, key string) (string, error) {
 	for _, p := range r.Global().Providers {
 		if p.Key == key {
+			if p.NeedsKey && r.Keys(p.Key) == "" {
+				return "", fmt.Errorf("%s: sem chave de API guardada. Cole a chave em Configurações → IA", p.Label)
+			}
 			return r.call(ctx, p, Request{Agent: "test", Messages: []Message{{Role: "user", Content: "Reply with the single word: OK"}}, MaxTokens: 20})
 		}
 	}
